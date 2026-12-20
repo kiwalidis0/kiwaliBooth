@@ -84,10 +84,16 @@ export type TemplateTheme =
   | 'holiday-candycane'
   | 'nye-midnight'
   | 'nye-champagne'
+  | 'holiday-capybara'
+  | 'holiday-cat'
+  | 'holiday-dog'
+  | 'holiday-monkey'
+  | 'holiday-penguin'
+  | 'holiday-pig'
   | 'custom';
 
 export type TemplateCategory = 'classic' | 'holiday';
-export type TemplateSeasonTag = 'Christmas' | 'Winter' | 'New Year';
+export type TemplateSeasonTag = 'Christmas' | 'Winter' | 'New Year' | 'Holiday Pals';
 
 export interface TemplateConfig {
   id: string;

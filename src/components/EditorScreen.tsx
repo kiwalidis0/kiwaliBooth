@@ -647,6 +647,7 @@ export const EditorScreen: React.FC = () => {
   const [stickerCategory, setStickerCategory] = useState<StickerCategory | 'All'>('All');
   const pointerStartRef = useRef<{ x: number; y: number; photoIndex: number; sourceSlotIndex: number; thumbnailUrl: string } | null>(null);
   const isDraggingRef = useRef<boolean>(false);
+  const pinchStartRef = useRef<{ dist: number; initialScale: number; photoIndex: number } | null>(null);
 
   // Undo / Redo history state
   interface HistorySnapshot {
@@ -1024,6 +1025,36 @@ export const EditorScreen: React.FC = () => {
     [previewScale, layout.slots, handleSwapPhotoIntoSlot]
   );
 
+  // Two-finger pinch-to-zoom on active photo slot (skipped while a sticker is selected)
+  const handleStageTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length === 2 && !selectedStickerId && selectedPhoto) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      pinchStartRef.current = {
+        dist: Math.hypot(dx, dy) || 1,
+        initialScale: selectedPhoto.scale || 1,
+        photoIndex: selectedPhoto.slotIndex,
+      };
+    }
+  };
+
+  const handleStageTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length === 2 && pinchStartRef.current) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.hypot(dx, dy);
+      const ratio = dist / pinchStartRef.current.dist;
+      const nextScale = Math.min(2.5, Math.max(0.8, Number((pinchStartRef.current.initialScale * ratio).toFixed(2))));
+      updatePhoto(pinchStartRef.current.photoIndex, { scale: nextScale });
+    }
+  };
+
+  const handleStageTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length < 2) {
+      pinchStartRef.current = null;
+    }
+  };
+
   const filteredVectorStickers = useMemo(() => {
     if (stickerCategory === 'All') return VECTOR_STICKERS;
     return VECTOR_STICKERS.filter(s => s.category === stickerCategory);
@@ -1263,7 +1294,11 @@ export const EditorScreen: React.FC = () => {
           {/* Konva Stage Container — flex-1 min-h-0 guarantees strip stays fully contained within wrapper */}
           <div
             ref={previewViewportRef}
-            className="flex-1 min-h-0 w-full flex items-center justify-center my-1 relative overflow-hidden"
+            onTouchStart={handleStageTouchStart}
+            onTouchMove={handleStageTouchMove}
+            onTouchEnd={handleStageTouchEnd}
+            onTouchCancel={handleStageTouchEnd}
+            className="flex-1 min-h-0 w-full flex items-center justify-center my-1 relative overflow-hidden touch-none"
             style={{ touchAction: 'none' }}
           >
             {/* Floating Contextual Sticker Toolbar (Rotate 90°, Copy, Delete) */}
@@ -1473,7 +1508,10 @@ export const EditorScreen: React.FC = () => {
                       <button
                         key={tmpl.id}
                         type="button"
-                        onClick={() => setSelectedTemplateId(tmpl.id)}
+                        onClick={() => {
+                          navigator.vibrate?.(10);
+                          setSelectedTemplateId(tmpl.id);
+                        }}
                         className={`p-2 rounded-xl border-2 text-left transition-all cursor-pointer flex flex-col items-center gap-1.5 ${
                           isSelected
                             ? 'border-theme-primary bg-theme-soft/25 dark:bg-stone-800 ring-1 ring-theme-primary/30'

@@ -72,9 +72,9 @@ describe('generateTemplateOverlaySvg', () => {
     expect(decoded).toContain('25 &gt;&gt;');
   });
 
-  it('generates valid SVG overlays for all 6 holiday frames across all 4 layouts', () => {
+  it('generates valid SVG overlays for all 12 holiday frames (including 6 animal pals) across all 4 layouts', () => {
     const holidayTemplates = TEMPLATES.filter(t => t.category === 'holiday');
-    expect(holidayTemplates).toHaveLength(6);
+    expect(holidayTemplates).toHaveLength(12);
 
     for (const template of holidayTemplates) {
       for (const layout of LAYOUT_LIST) {

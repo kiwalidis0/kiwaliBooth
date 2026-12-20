@@ -204,6 +204,82 @@ export const TEMPLATES: TemplateConfig[] = [
   },
 
   // ─────────────────────────────────────────────
+  // HOLIDAY PALS (CARTOONY CUTE ANIMALS)
+  // ─────────────────────────────────────────────
+  {
+    id: 'holiday-capybara',
+    name: 'Yuzu Capybara',
+    description: 'Cozy Santa capybaras with balancing yuzu tangerines, red scarves, and warm winter steam swirls',
+    theme: 'holiday-capybara',
+    category: 'holiday',
+    seasonTag: 'Holiday Pals',
+    backgroundColor: '#FFF9EB',
+    borderColor: '#92400E',
+    textColor: '#78350F',
+    accentColor: '#EA580C',
+  },
+  {
+    id: 'holiday-cat',
+    name: 'Santa Kitty',
+    description: 'Cute blushing Christmas kittens with Santa hats, paw prints, dangling baubles, and gift stockings',
+    theme: 'holiday-cat',
+    category: 'holiday',
+    seasonTag: 'Holiday Pals',
+    backgroundColor: '#FFF5F7',
+    borderColor: '#BE123C',
+    textColor: '#881337',
+    accentColor: '#E11D48',
+  },
+  {
+    id: 'holiday-dog',
+    name: 'Reindeer Pup',
+    description: 'Adorable floppy-eared puppies wearing decorated reindeer antlers, bow ties, and peppermint bones',
+    theme: 'holiday-dog',
+    category: 'holiday',
+    seasonTag: 'Holiday Pals',
+    backgroundColor: '#FEF6E9',
+    borderColor: '#7C2D12',
+    textColor: '#7C2D12',
+    accentColor: '#DC2626',
+  },
+  {
+    id: 'holiday-monkey',
+    name: 'Jingle Monkey',
+    description: 'Playful Santa monkeys swinging from fairy-light pine vines with wrapped gifts and festive stars',
+    theme: 'holiday-monkey',
+    category: 'holiday',
+    seasonTag: 'Holiday Pals',
+    backgroundColor: '#FEFCE8',
+    borderColor: '#854D0E',
+    textColor: '#713F12',
+    accentColor: '#16A34A',
+  },
+  {
+    id: 'holiday-penguin',
+    name: 'Snowy Penguin',
+    description: 'Chubby winter penguins in striped knit beanies and scarves surrounded by snow puffs and crystal flakes',
+    theme: 'holiday-penguin',
+    category: 'holiday',
+    seasonTag: 'Holiday Pals',
+    backgroundColor: '#EEF8FF',
+    borderColor: '#1E3A8A',
+    textColor: '#1E3A8A',
+    accentColor: '#0284C7',
+  },
+  {
+    id: 'holiday-pig',
+    name: 'Festive Piggy',
+    description: 'Sweet rosy-cheeked holiday piggies in Santa hats and winter sweaters with hot cocoa and candy swirls',
+    theme: 'holiday-pig',
+    category: 'holiday',
+    seasonTag: 'Holiday Pals',
+    backgroundColor: '#FFF2F6',
+    borderColor: '#DB2777',
+    textColor: '#9D174D',
+    accentColor: '#E11D48',
+  },
+
+  // ─────────────────────────────────────────────
   // CUSTOM
   // ─────────────────────────────────────────────
   {

@@ -55,8 +55,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
     <div
       className="
         fixed inset-0 z-[100]
-        flex items-center justify-center
-        p-4 sm:p-6
+        flex items-end sm:items-center justify-center
+        p-0 sm:p-6
         bg-black/45 dark:bg-black/60
         backdrop-blur-sm
         animate-in fade-in duration-200
@@ -71,13 +71,14 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         aria-describedby="confirm-modal-description"
         className="
           relative
-          w-full max-w-[360px]
-          rounded-[24px]
+          w-full sm:max-w-[360px]
+          rounded-t-[28px] sm:rounded-[24px]
           bg-white dark:bg-stone-900
           shadow-2xl shadow-black/10 dark:shadow-black/40
           overflow-hidden
-          animate-in zoom-in-95 duration-200
+          animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200
         "
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
@@ -86,8 +87,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           onClick={onCancel}
           aria-label="Close confirmation dialog"
           className="
-            absolute top-4 right-4
-            w-8 h-8
+            absolute top-3.5 right-3.5
+            w-10 h-10 sm:w-8 sm:h-8
             rounded-full
             flex items-center justify-center
             text-stone-400 dark:text-stone-500
@@ -96,7 +97,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             transition-colors
           "
         >
-          <X className="w-4 h-4" />
+          <X className="w-5 h-5 sm:w-4 sm:h-4" />
         </button>
 
         {/* Content */}

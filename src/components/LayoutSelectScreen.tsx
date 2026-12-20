@@ -50,8 +50,19 @@ export const LayoutSelectScreen: React.FC = () => {
   const [showCustomThemeModal, setShowCustomThemeModal] = useState<boolean>(false);
   const [themeFilter, setThemeFilter] = useState<ThemeFilter>('all');
   const carouselRef = useRef<HTMLDivElement>(null);
+  const themeSectionRef = useRef<HTMLDivElement>(null);
+  const prevLayoutCountRef = useRef<number>(selectedLayoutIds.length);
   const [canScrollLeft, setCanScrollLeft] = useState<boolean>(false);
   const [canScrollRight, setCanScrollRight] = useState<boolean>(true);
+
+  // Smoothly nudge the frame carousel into view on mobile the first time a layout unlocks Section 2
+  useEffect(() => {
+    if (prevLayoutCountRef.current === 0 && selectedLayoutIds.length > 0 && window.innerWidth < 640) {
+      navigator.vibrate?.(10);
+      themeSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    prevLayoutCountRef.current = selectedLayoutIds.length;
+  }, [selectedLayoutIds.length]);
 
   const updateCarouselScrollState = useCallback(() => {
     const el = carouselRef.current;
@@ -123,8 +134,13 @@ export const LayoutSelectScreen: React.FC = () => {
     .filter(Boolean)
     .join(' + ');
 
+  const selectedThemeName =
+    selectedTemplateId === 'custom'
+      ? customTheme.name
+      : TEMPLATES.find(t => t.id === selectedTemplateId)?.name || 'Classic White';
+
   return (
-    <div className="py-8 px-4 max-w-4xl mx-auto w-full space-y-8 pb-28 sm:pb-8">
+    <div className="py-6 sm:py-8 px-4 max-w-4xl mx-auto w-full space-y-6 sm:space-y-8 pb-28 sm:pb-8">
       {/* Header */}
       <div>
         <button
@@ -140,6 +156,16 @@ export const LayoutSelectScreen: React.FC = () => {
         <p className="text-xs text-black dark:text-stone-300 mt-1 font-sans">
           Select one or multiple layouts and pick your styling before opening the camera.
         </p>
+
+        {/* Live Selection Summary Chip (Mobile clarity cue once a layout is chosen) */}
+        {selectedLayoutIds.length > 0 && (
+          <div className="sm:hidden mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-theme-soft/45 dark:bg-stone-800 border border-theme-primary/35 text-[11px] font-medium text-stone-800 dark:text-stone-100 max-w-full">
+            <Check className="w-3.5 h-3.5 text-theme-primary shrink-0" />
+            <span className="truncate">
+              <strong>{selectedLayoutNames}</strong> · {selectedThemeName}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Section 1: Multi-Layout Selection */}
@@ -235,7 +261,7 @@ export const LayoutSelectScreen: React.FC = () => {
       </div>
 
       {/* Section 2: Built-in & Custom Themes (Locked until at least one layout is selected) */}
-      <div className="relative">
+      <div ref={themeSectionRef} className="relative scroll-mt-20">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1.5 text-xs font-fredoka font-semibold text-theme-primary uppercase tracking-wider">

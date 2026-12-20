@@ -33,6 +33,7 @@ export const ReviewScreen: React.FC = () => {
   const fileInputRefs = useRef<{ [key: number]: HTMLInputElement | null }>({});
   const [showRetakeAllConfirm, setShowRetakeAllConfirm] = useState<boolean>(false);
   const [compareSlot, setCompareSlot] = useState<number | null>(null);
+  const swipeStartXRef = useRef<number | null>(null);
 
   const handleRetakeFrame = (index: number) => {
     setRetakeIndex(index);
@@ -282,8 +283,15 @@ export const ReviewScreen: React.FC = () => {
       {compareSlot !== null && (() => {
         const activeComparePhoto = photos.find(p => p.slotIndex === compareSlot);
         return (
-          <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200">
-            <div className="relative w-full max-w-2xl bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-4 sm:p-6 shadow-2xl flex flex-col items-center">
+          <div
+            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-6 animate-in fade-in duration-200"
+            onClick={() => setCompareSlot(null)}
+          >
+            <div
+              className="relative w-full max-w-2xl bg-white dark:bg-stone-900 rounded-t-3xl sm:rounded-2xl border-t sm:border border-stone-200 dark:border-stone-800 p-4 sm:p-6 shadow-2xl flex flex-col items-center max-h-[92dvh] overflow-y-auto"
+              style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 0px))' }}
+              onClick={e => e.stopPropagation()}
+            >
               {/* Header */}
               <div className="w-full flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
@@ -298,43 +306,70 @@ export const ReviewScreen: React.FC = () => {
                 </div>
                 <button
                   onClick={() => setCompareSlot(null)}
-                  className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer"
+                  className="w-10 h-10 rounded-full flex items-center justify-center text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
                   title="Close inspection"
+                  aria-label="Close inspection"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* High-res Image preview */}
-              <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-stone-950 flex items-center justify-center">
+              {/* High-res Image preview with horizontal touch swipe */}
+              <div
+                onTouchStart={(e) => {
+                  swipeStartXRef.current = e.touches[0]?.clientX ?? null;
+                }}
+                onTouchEnd={(e) => {
+                  if (swipeStartXRef.current === null || totalSlotsCount <= 1) return;
+                  const endX = e.changedTouches[0]?.clientX ?? swipeStartXRef.current;
+                  const delta = endX - swipeStartXRef.current;
+                  swipeStartXRef.current = null;
+                  if (Math.abs(delta) >= 40) {
+                    navigator.vibrate?.(10);
+                    setCompareSlot(prev =>
+                      prev === null
+                        ? 0
+                        : delta < 0
+                        ? (prev + 1) % totalSlotsCount
+                        : (prev - 1 + totalSlotsCount) % totalSlotsCount
+                    );
+                  }
+                }}
+                className="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-stone-950 flex items-center justify-center select-none"
+              >
                 {activeComparePhoto ? (
                   <img
                     src={activeComparePhoto.dataUrl}
                     alt={`Shot #${compareSlot + 1}`}
-                    className="w-full h-full object-contain"
+                    className="w-full h-full object-contain pointer-events-none"
                   />
                 ) : (
                   <div className="text-stone-500 text-xs">No photo in this slot</div>
                 )}
               </div>
+              {totalSlotsCount > 1 && (
+                <p className="sm:hidden text-[11px] text-stone-400 mt-1.5">
+                  Swipe photo left or right to compare shots
+                </p>
+              )}
 
               {/* Navigation & actions */}
-              <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-3 mt-4 pt-3 border-t border-stone-100 dark:border-stone-800">
+              <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-3 mt-3 pt-3 border-t border-stone-100 dark:border-stone-800">
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
                   <button
                     onClick={() => setCompareSlot((compareSlot - 1 + totalSlotsCount) % totalSlotsCount)}
-                    className="soft-btn-secondary text-xs py-1.5 px-3 flex items-center gap-1 cursor-pointer"
+                    className="soft-btn-secondary min-h-[42px] text-xs py-1.5 px-3 flex items-center gap-1 cursor-pointer"
                   >
-                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <ChevronLeft className="w-4 h-4" />
                     <span>Prev</span>
                   </button>
 
-                  <div className="flex gap-1">
+                  <div className="flex gap-1.5">
                     {slotIndices.map(idx => (
                       <button
                         key={idx}
                         onClick={() => setCompareSlot(idx)}
-                        className={`w-7 h-7 rounded-lg text-xs font-fredoka font-bold transition-all cursor-pointer ${
+                        className={`min-w-[36px] min-h-[36px] rounded-lg text-xs font-fredoka font-bold transition-all cursor-pointer flex items-center justify-center ${
                           compareSlot === idx
                             ? 'soft-btn-coral !p-0 !text-white'
                             : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-200'
@@ -347,10 +382,10 @@ export const ReviewScreen: React.FC = () => {
 
                   <button
                     onClick={() => setCompareSlot((compareSlot + 1) % totalSlotsCount)}
-                    className="soft-btn-secondary text-xs py-1.5 px-3 flex items-center gap-1 cursor-pointer"
+                    className="soft-btn-secondary min-h-[42px] text-xs py-1.5 px-3 flex items-center gap-1 cursor-pointer"
                   >
                     <span>Next</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
 
@@ -360,9 +395,9 @@ export const ReviewScreen: React.FC = () => {
                     setCompareSlot(null);
                     handleRetakeFrame(target);
                   }}
-                  className="w-full sm:w-auto text-xs py-1.5 px-3 rounded-lg border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] text-xs py-2 px-4 rounded-xl border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors flex items-center justify-center gap-1.5 font-semibold cursor-pointer"
                 >
-                  <RotateCcw className="w-3 h-3" />
+                  <RotateCcw className="w-3.5 h-3.5" />
                   <span>Retake this shot</span>
                 </button>
               </div>

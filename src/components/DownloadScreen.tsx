@@ -134,6 +134,7 @@ export const DownloadScreen: React.FC = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    navigator.vibrate?.(12);
     showToast('Download Successful! Photostrip saved to your device.');
   }, [activeImage, activeViewLayoutId, showToast]);
 
@@ -199,6 +200,7 @@ export const DownloadScreen: React.FC = () => {
           files: [file],
           title: 'Kiwalibooth Photostrip',
         });
+        navigator.vibrate?.(12);
         showToast('Ready to save or share!');
         return;
       }
@@ -421,51 +423,55 @@ export const DownloadScreen: React.FC = () => {
               </div>
             )}
 
-            {/* Action Controls Stack with optimized gap-3 / gap-4 */}
-            <div className="w-full flex flex-col gap-3.5 max-w-sm md:max-w-none">
-              {/* Primary Action Buttons: COPY & SAVE CURRENT (Standardized h-12, flex-1, whitespace-nowrap) */}
-              <div className="flex flex-col sm:flex-row items-center gap-3 w-full">
-                {/* Copy Button */}
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  className="w-full sm:flex-1 h-12 soft-btn-secondary text-xs sm:text-sm px-5 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="w-4 h-4 text-emerald-600" />
-                      <span className="text-emerald-700 dark:text-emerald-400 font-semibold">Copied to Clipboard!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-4 h-4 text-stone-500" />
-                      <span>Copy Current</span>
-                    </>
-                  )}
-                </button>
-
-                {/* Save Current Button */}
-                <button
-                  type="button"
-                  onClick={() => handleDownload()}
-                  className="w-full sm:flex-1 h-12 soft-btn-coral text-xs sm:text-sm px-5 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Save Current</span>
-                </button>
-              </div>
-
-              {/* Native Mobile Share / Save to Photos (Web Share API on iOS & Android) */}
+            {/* Action Controls Stack — Clean mobile hierarchy without duplicate buttons */}
+            <div className="w-full flex flex-col gap-3 max-w-sm md:max-w-none">
+              {/* Native Mobile Share Hero Button when Web Share API is available */}
               {canNativeShare && (
                 <button
                   type="button"
                   onClick={handleNativeShare}
-                  className="w-full h-12 rounded-xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 hover:bg-stone-800 dark:hover:bg-white text-xs sm:text-sm font-fredoka font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                  className="w-full h-12 soft-btn-coral text-xs sm:text-sm px-5 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                 >
                   <Share2 className="w-4 h-4" />
                   <span>Share / Save to Photos</span>
                 </button>
               )}
+
+              {/* Primary Action Row: Copy & Save PNG side-by-side */}
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 w-full">
+                {/* Copy Button */}
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="h-12 soft-btn-secondary text-xs sm:text-sm px-3 sm:px-5 flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="w-4 h-4 text-emerald-600" />
+                      <span className="text-emerald-700 dark:text-emerald-400 font-semibold">Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4 text-stone-500" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+
+                {/* Save PNG Button */}
+                <button
+                  type="button"
+                  onClick={() => handleDownload()}
+                  className={`h-12 text-xs sm:text-sm px-3 sm:px-5 flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap ${
+                    canNativeShare
+                      ? 'soft-btn-secondary font-semibold'
+                      : 'soft-btn-coral'
+                  }`}
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Save PNG</span>
+                </button>
+              </div>
 
               {/* If multiple layouts were selected, offer "Download All Cutouts" action */}
               {selectedLayoutIds.length > 1 && (
@@ -479,8 +485,8 @@ export const DownloadScreen: React.FC = () => {
                 </button>
               )}
 
-              {/* Studio Sharing Row: Animated GIF + Send to Phone / QR */}
-              <div className="grid grid-cols-2 gap-3 w-full">
+              {/* Studio Sharing Row: Animated GIF + QR Share */}
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 w-full">
                 {photos.length > 1 && (
                   <button
                     type="button"
@@ -500,17 +506,18 @@ export const DownloadScreen: React.FC = () => {
                   }`}
                 >
                   <Smartphone className="w-4 h-4 text-theme-primary" />
-                  <span>Send to Phone</span>
+                  <span className="sm:hidden">Share QR</span>
+                  <span className="hidden sm:inline">Send to Phone</span>
                 </button>
               </div>
 
-              {/* Secondary Navigation Row: Back to Editor & Shoot Another */}
-              <div className="grid grid-cols-2 gap-3 w-full">
+              {/* Secondary Navigation Row: Back to Editor (sm+ only — mobile pill handles Back) & Shoot Another */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 w-full">
                 <button
                   type="button"
                   onClick={handleBackToEditor}
                   disabled={isNavigating}
-                  className="h-12 px-3 rounded-xl border border-stone-200 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  className="hidden sm:flex h-12 px-3 rounded-xl border border-stone-200 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs sm:text-sm font-medium items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <ArrowLeft className="w-4 h-4 text-stone-500" />
                   <span>Back to Editor</span>

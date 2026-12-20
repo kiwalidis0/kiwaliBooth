@@ -21,6 +21,8 @@
 @layer base {
   html {
     scrollbar-gutter: stable;
+    /* Prevent accidental pull-to-refresh wiping an active session on mobile */
+    overscroll-behavior-y: contain;
     /* Prevent font size bump on iOS landscape rotation */
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
@@ -29,6 +31,7 @@
   body {
     margin: 0;
     min-height: 100vh;
+    overscroll-behavior-y: contain;
     background-color: #FFFFFF;
     color: #000000;
     overflow-x: hidden;

@@ -15,6 +15,7 @@ import {
   Sparkles,
   Repeat,
   X,
+  Share2,
 } from 'lucide-react';
 import { useBooth } from '../context/useBooth';
 import { LAYOUTS } from '../data/layouts';
@@ -175,6 +176,36 @@ export const DownloadScreen: React.FC = () => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
+      handleDownload();
+    }
+  };
+
+  const canNativeShare =
+    typeof navigator !== 'undefined' &&
+    typeof navigator.share === 'function' &&
+    typeof navigator.canShare === 'function';
+
+  const handleNativeShare = async () => {
+    if (!activeImage) return;
+    try {
+      const response = await fetch(activeImage);
+      const blob = await response.blob();
+      const targetLayoutName = LAYOUTS[activeViewLayoutId]?.name || activeViewLayoutId;
+      const suffix = targetLayoutName ? `-${targetLayoutName.toLowerCase().replace(/\s+/g, '-')}` : '';
+      const file = new File([blob], `kiwalibooth${suffix}.png`, { type: 'image/png' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: 'Kiwalibooth Photostrip',
+        });
+        showToast('Ready to save or share!');
+        return;
+      }
+      handleDownload();
+    } catch (err) {
+      // Ignore user-cancelled native share sheet
+      if (err instanceof Error && err.name === 'AbortError') return;
       handleDownload();
     }
   };
@@ -423,6 +454,18 @@ export const DownloadScreen: React.FC = () => {
                   <span>Save Current</span>
                 </button>
               </div>
+
+              {/* Native Mobile Share / Save to Photos (Web Share API on iOS & Android) */}
+              {canNativeShare && (
+                <button
+                  type="button"
+                  onClick={handleNativeShare}
+                  className="w-full h-12 rounded-xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 hover:bg-stone-800 dark:hover:bg-white text-xs sm:text-sm font-fredoka font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                >
+                  <Share2 className="w-4 h-4" />
+                  <span>Share / Save to Photos</span>
+                </button>
+              )}
 
               {/* If multiple layouts were selected, offer "Download All Cutouts" action */}
               {selectedLayoutIds.length > 1 && (

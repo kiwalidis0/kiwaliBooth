@@ -113,29 +113,28 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onOpenPrivacy }) =
   return (
     <div
       ref={containerRef}
-      className="py-10 sm:py-16 px-4 max-w-6xl mx-auto flex flex-col items-center"
+      className="py-5 sm:py-16 px-4 max-w-6xl mx-auto flex flex-col items-center"
     >
       {/* Hero Headline */}
-      <div className="text-center max-w-2xl mb-8 flex flex-col items-center">
+      <div className="text-center max-w-2xl mb-4 sm:mb-8 flex flex-col items-center">
         {/* Active Online Users Indicator */}
-        <OnlineUsersBadge onOpenPrivacy={onOpenPrivacy} className="mb-4" />
+        <OnlineUsersBadge onOpenPrivacy={onOpenPrivacy} className="mb-3 sm:mb-4" />
 
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-fredoka font-semibold text-stone-900 dark:text-white tracking-tight leading-[1.15] mb-4">
+        <h1 className="text-[32px] sm:text-5xl lg:text-6xl font-fredoka font-semibold text-stone-900 dark:text-white tracking-tight leading-[1.12] mb-2.5 sm:mb-4">
           Capture memories. <br />
           <span className="text-kiwali-coral">Print your cutouts.</span>
         </h1>
 
-        <p className="text-base sm:text-lg text-black dark:text-stone-200 font-sans max-w-xl mx-auto leading-relaxed">
-          No apps, no cloud, no accounts. <br />
+        <p className="text-sm sm:text-lg text-black dark:text-stone-200 font-sans max-w-xl mx-auto leading-relaxed">
+          No apps, no cloud, no accounts. <br className="hidden sm:inline" />
           Capture and save your own photobooth strips directly in your browser.
-          Webcam countdowns, multi-shot strips, and instant downloads.
         </p>
 
         {/* Start Button */}
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <div className="mt-5 sm:mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 w-full sm:w-auto">
           <button
             onClick={() => setStep('layout')}
-            className="soft-btn-coral text-base px-8 py-3.5 group flex items-center gap-2.5 cursor-pointer"
+            className="w-full sm:w-auto min-h-[48px] soft-btn-coral text-base px-8 py-3.5 group flex items-center justify-center gap-2.5 cursor-pointer"
           >
             <Camera className="w-5 h-5 group-hover:scale-105 transition-transform" />
             <span>Enter Photobooth</span>
@@ -156,14 +155,14 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onOpenPrivacy }) =
       )}
 
       {/* Interactive Stacked Photo Strips Showcase */}
-      <div className="w-full max-w-md my-6 flex flex-col items-center select-none">
+      <div className="w-full max-w-md my-2 sm:my-6 flex flex-col items-center select-none">
         {/* Interaction Hint Badge */}
         <button
           onClick={handleNextCard}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-kiwali-soft-pink/50 text-stone-800 dark:text-stone-200 dark:bg-stone-800 text-xs font-medium mb-4 border border-stone-200 dark:border-stone-700 hover:scale-105 transition-transform cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-kiwali-soft-pink/50 text-stone-800 dark:text-stone-200 dark:bg-stone-800 text-xs font-medium mb-3 sm:mb-4 border border-stone-200 dark:border-stone-700 hover:scale-105 transition-transform cursor-pointer"
         >
           <RotateCw className="w-3 h-3 text-kiwali-coral animate-spin-slow" />
-          <span>Click deck to flip strip</span>
+          <span>Tap deck to flip strip</span>
         </button>
 
         {/* Stack Deck Container with 3D perspective added */}

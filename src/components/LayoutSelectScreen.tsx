@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowLeft,
@@ -9,6 +9,8 @@ import {
   Lock,
   Sliders,
   Snowflake,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { useBooth } from '../context/useBooth';
 import { LAYOUT_LIST, LAYOUTS } from '../data/layouts';
@@ -47,6 +49,35 @@ export const LayoutSelectScreen: React.FC = () => {
 
   const [showCustomThemeModal, setShowCustomThemeModal] = useState<boolean>(false);
   const [themeFilter, setThemeFilter] = useState<ThemeFilter>('all');
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState<boolean>(false);
+  const [canScrollRight, setCanScrollRight] = useState<boolean>(true);
+
+  const updateCarouselScrollState = useCallback(() => {
+    const el = carouselRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 8);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  }, []);
+
+  const handleScrollCarousel = (direction: -1 | 1) => {
+    const el = carouselRef.current;
+    if (!el) return;
+    const step = Math.max(220, Math.round(el.clientWidth * 0.72));
+    el.scrollBy({ left: direction * step, behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    const el = carouselRef.current;
+    if (!el) return;
+    el.scrollTo({ left: 0, behavior: 'auto' });
+    const raf = requestAnimationFrame(updateCarouselScrollState);
+    window.addEventListener('resize', updateCarouselScrollState);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', updateCarouselScrollState);
+    };
+  }, [themeFilter, updateCarouselScrollState]);
 
   const isThemeLocked = selectedLayoutIds.length === 0;
   const prioritizeHoliday = isHolidayMode || isHolidaySeason();
@@ -123,8 +154,8 @@ export const LayoutSelectScreen: React.FC = () => {
           </span>
         </div>
 
-        {/* Layout Cards Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+        {/* Layout Cards Grid (compact 2x2 on mobile, 4-col on sm+) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5">
           {LAYOUT_LIST.map((layout) => {
             const isSelected = selectedLayoutIds.includes(layout.id as LayoutId);
             return (
@@ -256,12 +287,45 @@ export const LayoutSelectScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* Enhanced Visual Photostrips Grid */}
-        <div
-          className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 transition-opacity duration-200 ${
-            isThemeLocked ? 'opacity-40 pointer-events-none select-none' : 'opacity-100'
-          }`}
-        >
+        {/* Enhanced Visual Photostrips: Horizontal snap-scroll carousel with Left/Right arrows on mobile, 4-col grid on lg+ */}
+        <div className="relative">
+          {/* Left Carousel Arrow (Mobile only) */}
+          <button
+            type="button"
+            onClick={() => handleScrollCarousel(-1)}
+            disabled={isThemeLocked || !canScrollLeft}
+            aria-label="Scroll frames left"
+            className={`sm:hidden absolute left-0 top-[42%] -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 dark:bg-stone-900/95 border border-stone-200 dark:border-stone-700 shadow-lg flex items-center justify-center text-stone-800 dark:text-white transition-all backdrop-blur-md ${
+              isThemeLocked || !canScrollLeft
+                ? 'opacity-30 pointer-events-none'
+                : 'opacity-100 active:scale-95 cursor-pointer'
+            }`}
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+
+          {/* Right Carousel Arrow (Mobile only) */}
+          <button
+            type="button"
+            onClick={() => handleScrollCarousel(1)}
+            disabled={isThemeLocked || !canScrollRight}
+            aria-label="Scroll frames right"
+            className={`sm:hidden absolute right-0 top-[42%] -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 dark:bg-stone-900/95 border border-stone-200 dark:border-stone-700 shadow-lg flex items-center justify-center text-stone-800 dark:text-white transition-all backdrop-blur-md ${
+              isThemeLocked || !canScrollRight
+                ? 'opacity-30 pointer-events-none'
+                : 'opacity-100 active:scale-95 cursor-pointer'
+            }`}
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+
+          <div
+            ref={carouselRef}
+            onScroll={updateCarouselScrollState}
+            className={`flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-2.5 -mx-4 px-8 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:gap-4 sm:overflow-visible transition-opacity duration-200 ${
+              isThemeLocked ? 'opacity-40 pointer-events-none select-none' : 'opacity-100'
+            }`}
+          >
           {/* Built-in Themes */}
           {visibleTemplates.map((tmpl) => {
             const isSelected = selectedTemplateId === tmpl.id;
@@ -282,14 +346,14 @@ export const LayoutSelectScreen: React.FC = () => {
               <div
                 key={tmpl.id}
                 onClick={() => !isThemeLocked && setSelectedTemplateId(tmpl.id)}
-                className={`p-3 rounded-2xl bg-white dark:bg-stone-900 border-2 transition-all flex flex-col justify-between text-left cursor-pointer relative ${
+                className={`w-[66vw] min-w-[216px] max-w-[250px] shrink-0 snap-center sm:w-auto sm:min-w-0 sm:max-w-none p-3.5 rounded-2xl bg-white dark:bg-stone-900 border-2 transition-all flex flex-col justify-between text-left cursor-pointer relative ${
                   isSelected
                     ? 'border-theme-primary bg-theme-soft/20 dark:bg-stone-800/40 ring-2 ring-theme-primary/30'
                     : 'border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700'
                 }`}
               >
-                {/* True WYSIWYG Vertical Photostrip Preview (exact 3:5 aspect ratio matching LAYOUTS.double) */}
-                <div className="h-40 sm:h-44 rounded-xl p-2 mb-2 flex items-center justify-center bg-stone-50/70 dark:bg-stone-800/50 border border-stone-100 dark:border-stone-800 overflow-hidden relative">
+                {/* Larger True WYSIWYG Vertical Photostrip Preview (exact 3:5 aspect ratio matching LAYOUTS.double) */}
+                <div className="h-64 sm:h-56 lg:h-60 rounded-xl p-2.5 mb-2.5 flex items-center justify-center bg-stone-50/80 dark:bg-stone-800/50 border border-stone-100 dark:border-stone-800 overflow-hidden relative">
                   <div
                     className={`h-full aspect-[3/5] rounded-md shadow-xs overflow-hidden relative transition-transform duration-200 ${
                       isDarkStock ? 'ring-1 ring-stone-700/70' : 'ring-1 ring-stone-200/80 dark:ring-stone-700/60'
@@ -379,52 +443,51 @@ export const LayoutSelectScreen: React.FC = () => {
                   if (isThemeLocked) return;
                   setSelectedTemplateId('custom');
                 }}
-                className={`p-3 rounded-2xl bg-white dark:bg-stone-900 border-2 transition-all flex flex-col justify-between text-left cursor-pointer relative ${
+                className={`w-[66vw] min-w-[216px] max-w-[250px] shrink-0 snap-center sm:w-auto sm:min-w-0 sm:max-w-none p-3.5 rounded-2xl bg-white dark:bg-stone-900 border-2 transition-all flex flex-col justify-between text-left cursor-pointer relative ${
                   isSelected
                     ? 'border-theme-primary bg-theme-soft/20 dark:bg-stone-800/40 ring-2 ring-theme-primary/30'
                     : 'border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700'
                 }`}
               >
                 {/* Visual Custom Photostrip Preview */}
-                <div className="h-40 sm:h-44 rounded-xl p-2 mb-2 flex items-center justify-center bg-stone-50/70 dark:bg-stone-800/50 border border-stone-100 dark:border-stone-800 overflow-hidden relative">
+                <div className="h-64 sm:h-56 lg:h-60 rounded-xl p-2.5 mb-2.5 flex items-center justify-center bg-stone-50/80 dark:bg-stone-800/50 border border-stone-100 dark:border-stone-800 overflow-hidden relative">
                   <div
-                    className="h-full aspect-[3/5] rounded-md border p-1.5 flex flex-col justify-between items-center transition-transform duration-200 relative"
+                    className="h-full aspect-[3/5] rounded-md border shadow-xs overflow-hidden relative transition-transform duration-200"
                     style={{
                       backgroundColor: customTheme.backgroundColor,
                       borderColor: customTheme.borderColor,
                     }}
                   >
-                    {/* Simulated vertical cuts with custom colors */}
-                    <div className="w-full flex flex-col gap-1 items-center">
+                    {/* Simulated vertical cuts aligned proportionally to LAYOUTS.double */}
+                    {LAYOUTS.double.slots.map((slot) => (
                       <div
-                        className="w-full h-8 sm:h-9 rounded-[2px] border flex items-center justify-center text-[7px] font-fredoka font-semibold"
+                        key={slot.id}
+                        className="absolute flex items-center justify-center text-[8px] font-fredoka font-semibold"
                         style={{
-                          borderColor: customTheme.borderColor,
+                          left: `${(slot.x / LAYOUTS.double.width) * 100}%`,
+                          top: `${(slot.y / LAYOUTS.double.height) * 100}%`,
+                          width: `${(slot.width / LAYOUTS.double.width) * 100}%`,
+                          height: `${(slot.height / LAYOUTS.double.height) * 100}%`,
+                          borderRadius: `${(slot.borderRadius / LAYOUTS.double.width) * 100}%`,
+                          border: `1px solid ${customTheme.borderColor}`,
                           backgroundColor: customTheme.backgroundColor === '#18181B' ? '#27272A' : '#FFFFFF',
                           color: customTheme.textColor,
                         }}
                       >
-                        <span>1</span>
+                        <span className="opacity-45">{slot.id + 1}</span>
                       </div>
-                      <div
-                        className="w-full h-8 sm:h-9 rounded-[2px] border flex items-center justify-center text-[7px] font-fredoka font-semibold"
-                        style={{
-                          borderColor: customTheme.borderColor,
-                          backgroundColor: customTheme.backgroundColor === '#18181B' ? '#27272A' : '#FFFFFF',
-                          color: customTheme.textColor,
-                        }}
-                      >
-                        <span>2</span>
-                      </div>
-                    </div>
+                    ))}
 
                     {/* Stamp */}
-                    <div className="w-full text-center pt-0.5">
-                      <div className="text-[6px] font-fredoka font-bold leading-none" style={{ color: customTheme.textColor }}>
+                    <div
+                      className="absolute inset-x-0 text-center pointer-events-none"
+                      style={{ bottom: '2.5%' }}
+                    >
+                      <div className="text-[6px] font-mono font-semibold leading-none opacity-85" style={{ color: customTheme.textColor }}>
                         2026.09.25
                       </div>
                       <div
-                        className="text-[7px] font-fredoka font-semibold tracking-wider leading-tight"
+                        className="text-[7px] font-fredoka font-semibold tracking-wider leading-tight mt-0.5"
                         style={{ color: customTheme.accentColor }}
                       >
                         kiwalibooth
@@ -471,7 +534,11 @@ export const LayoutSelectScreen: React.FC = () => {
               </div>
             );
           })()}
+          </div>
         </div>
+        <p className="sm:hidden text-center text-[11px] text-stone-500 dark:text-stone-400 mt-1.5">
+          Swipe or tap arrows to browse all frames
+        </p>
       </div>
 
       {/* Section 3: Canva Frame Overlay (Coming Soon) */}

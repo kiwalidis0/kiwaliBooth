@@ -36,12 +36,15 @@ import {
   Flame,
   Copy,
   GripHorizontal,
+  Palette,
+  Snowflake,
 } from 'lucide-react';
 import { useBooth } from '../context/useBooth';
 import { LAYOUTS } from '../data/layouts';
-import { STICKER_PRESETS } from '../data/templates';
+import { STICKER_PRESETS, TEMPLATES } from '../data/templates';
 import { FILTER_LIST, applyFilterToCanvas } from '../utils/filters';
 import { generateTemplateOverlaySvg } from '../utils/templateGenerator';
+import { isHolidaySeason } from '../utils/season';
 import { VECTOR_STICKERS, STICKER_CATEGORIES, type StickerCategory } from '../data/stickers';
 import { getFormattedDate } from '../utils/date';
 import type {
@@ -606,6 +609,10 @@ export const EditorScreen: React.FC = () => {
     setFinalImageForLayout,
     setStep,
     activeTemplate,
+    selectedTemplateId,
+    setSelectedTemplateId,
+    customTheme,
+    isHolidayMode,
     registerSaveHandler,
   } = useBooth();
 
@@ -621,7 +628,9 @@ export const EditorScreen: React.FC = () => {
 
   const [selectedSlotIndex, setSelectedSlotIndex] = useState<number>(0);
   const [selectedStickerId, setSelectedStickerId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'filter' | 'adjust' | 'zoom' | 'date' | 'stickers'>('filter');
+  const [activeTab, setActiveTab] = useState<'frame' | 'filter' | 'adjust' | 'zoom' | 'date' | 'stickers'>('frame');
+  const [frameFilter, setFrameFilter] = useState<'all' | 'holiday' | 'classic'>('all');
+  const [showMobilePhotoTray, setShowMobilePhotoTray] = useState<boolean>(false);
   const [applyAllFilters, setApplyAllFilters] = useState<boolean>(true);
   const [applyAllAdjustments, setApplyAllAdjustments] = useState<boolean>(false);
   const [isExporting, setIsExporting] = useState<boolean>(false);
@@ -1020,11 +1029,43 @@ export const EditorScreen: React.FC = () => {
     return VECTOR_STICKERS.filter(s => s.category === stickerCategory);
   }, [stickerCategory]);
 
+  const studioBuiltInTemplates = useMemo(
+    () => TEMPLATES.filter(t => t.theme !== 'custom'),
+    []
+  );
+
+  const studioTemplateOverlays = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const tmpl of studioBuiltInTemplates) {
+      map[tmpl.id] = generateTemplateOverlaySvg(LAYOUTS.double, tmpl);
+    }
+    return map;
+  }, [studioBuiltInTemplates]);
+
+  const studioVisibleTemplates = useMemo(() => {
+    const prioritizeHoliday = isHolidayMode || isHolidaySeason();
+    if (frameFilter === 'holiday') {
+      return studioBuiltInTemplates.filter(t => t.category === 'holiday');
+    }
+    if (frameFilter === 'classic') {
+      return studioBuiltInTemplates.filter(t => t.category !== 'holiday');
+    }
+    if (prioritizeHoliday) {
+      return [
+        ...studioBuiltInTemplates.filter(t => t.category === 'holiday'),
+        ...studioBuiltInTemplates.filter(t => t.category !== 'holiday'),
+      ];
+    }
+    return studioBuiltInTemplates;
+  }, [studioBuiltInTemplates, frameFilter, isHolidayMode]);
+
 
   return (
-    <div className="py-6 px-4 max-w-5xl mx-auto pb-28 sm:pb-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+    <div
+      className="h-[calc(100dvh-70px-var(--safe-top,0px))] w-full flex flex-col px-2.5 pt-2 pb-[calc(82px+var(--safe-bottom,0px))] overflow-hidden md:h-auto md:overflow-visible md:py-6 md:px-4 md:pb-8 max-w-5xl mx-auto"
+    >
+      {/* Desktop Header (Hidden on mobile to maximize split-viewport preview + tools below global navbar) */}
+      <div className="hidden md:flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <div>
           <button
             onClick={() => setStep('review')}
@@ -1039,11 +1080,11 @@ export const EditorScreen: React.FC = () => {
         </div>
       </div>
 
-      <div className="w-full grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Photostrip Canvas Preview - Fixed stable height on desktop */}
+      <div className="flex-1 min-h-0 w-full flex flex-col gap-2 md:grid md:grid-cols-12 md:gap-6 md:items-start">
+        {/* Top/Left: Live Photostrip Canvas Preview — ~53% split-viewport on mobile, stable 780px on desktop */}
         <div
           ref={containerRef}
-          className="w-full min-w-0 md:col-span-7 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 sm:p-5 flex flex-col items-center justify-between min-h-[660px] md:h-[780px] overflow-hidden relative"
+          className="flex-[53] min-h-0 w-full min-w-0 md:flex-none md:col-span-7 bg-stone-50 dark:bg-stone-900/90 border border-stone-200 dark:border-stone-800 rounded-2xl px-2.5 py-2 sm:p-5 flex flex-col items-center justify-between md:h-[780px] overflow-hidden relative"
         >
           {/* Top Controls Wrapper */}
           <div className="w-full flex flex-col items-center">
@@ -1078,38 +1119,39 @@ export const EditorScreen: React.FC = () => {
               </div>
             )}
 
-            {/* Responsive Frame Navigation Bar */}
-            <div className="w-full flex items-center justify-between mb-2 px-3 py-1.5 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 max-w-sm">
-              <div className="flex items-center gap-1">
+            {/* Responsive Frame Navigation Bar (Undo/Redo + Slot Selector + Mobile Swap) */}
+            <div className="w-full flex items-center justify-between gap-1 mb-1 sm:mb-2 px-2 sm:px-3 py-1 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 max-w-sm">
+              <div className="flex items-center gap-0.5">
                 <button
                   onClick={handleUndo}
                   disabled={historyIndex <= 0}
                   title="Undo (Ctrl+Z)"
                   aria-label="Undo"
-                  className={`p-1 rounded-lg text-stone-600 dark:text-stone-300 transition-colors ${
+                  className={`min-w-[36px] min-h-[36px] sm:min-w-[32px] sm:min-h-[32px] flex items-center justify-center rounded-lg text-stone-600 dark:text-stone-300 transition-colors ${
                     historyIndex <= 0 ? 'opacity-30 cursor-not-allowed' : 'hover:bg-stone-100 dark:hover:bg-stone-700 cursor-pointer'
                   }`}
                 >
-                  <Undo2 className="w-3.5 h-3.5" />
+                  <Undo2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                 </button>
                 <button
                   onClick={handleRedo}
                   disabled={historyIndex >= history.length - 1}
                   title="Redo (Ctrl+Y)"
                   aria-label="Redo"
-                  className={`p-1 rounded-lg text-stone-600 dark:text-stone-300 transition-colors ${
+                  className={`min-w-[36px] min-h-[36px] sm:min-w-[32px] sm:min-h-[32px] flex items-center justify-center rounded-lg text-stone-600 dark:text-stone-300 transition-colors ${
                     historyIndex >= history.length - 1 ? 'opacity-30 cursor-not-allowed' : 'hover:bg-stone-100 dark:hover:bg-stone-700 cursor-pointer'
                   }`}
                 >
-                  <Redo2 className="w-3.5 h-3.5" />
+                  <Redo2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                 </button>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 <button
                   onClick={handleSelectPrevFrame}
                   title="Previous Frame"
-                  className="p-1 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 cursor-pointer"
+                  aria-label="Previous Frame"
+                  className="min-w-[36px] min-h-[36px] sm:min-w-[30px] sm:min-h-[30px] flex items-center justify-center rounded-lg hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -1119,7 +1161,7 @@ export const EditorScreen: React.FC = () => {
                     <button
                       key={s.id}
                       onClick={() => setSelectedSlotIndex(s.id)}
-                      className={`w-7 h-7 rounded-lg text-xs font-fredoka font-semibold transition-all cursor-pointer ${
+                      className={`min-w-[34px] min-h-[34px] sm:w-7 sm:h-7 rounded-lg text-xs font-fredoka font-semibold transition-all cursor-pointer flex items-center justify-center ${
                         selectedSlotIndex === s.id
                           ? 'soft-btn-coral !p-0 !text-white font-bold'
                           : 'bg-stone-100 dark:bg-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-200'
@@ -1133,15 +1175,30 @@ export const EditorScreen: React.FC = () => {
                 <button
                   onClick={handleSelectNextFrame}
                   title="Next Frame"
-                  className="p-1 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 cursor-pointer"
+                  aria-label="Next Frame"
+                  className="min-w-[36px] min-h-[36px] sm:min-w-[30px] sm:min-h-[30px] flex items-center justify-center rounded-lg hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
+
+              {photos.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setShowMobilePhotoTray(prev => !prev)}
+                  className={`md:hidden min-h-[34px] px-2.5 rounded-lg text-[11px] font-fredoka font-semibold border transition-colors cursor-pointer ${
+                    showMobilePhotoTray
+                      ? 'bg-theme-soft/50 border-theme-primary text-theme-primary'
+                      : 'bg-stone-100 dark:bg-stone-700 border-stone-200 dark:border-stone-600 text-stone-600 dark:text-stone-300'
+                  }`}
+                >
+                  Swap
+                </button>
+              )}
             </div>
 
-            {/* Always-Visible Photo Tray with Draggable & Click-to-Assign Thumbnails */}
-            <div className="w-full max-w-sm bg-white dark:bg-stone-800 px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 mb-2">
+            {/* Always-Visible Photo Tray (Toggleable via Swap on mobile, always visible on md+) */}
+            <div className={`${showMobilePhotoTray ? 'block' : 'hidden'} md:block w-full max-w-sm bg-white dark:bg-stone-800 px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 mb-2`}>
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-1.5">
                   <GripHorizontal className="w-3.5 h-3.5 text-stone-400" />
@@ -1336,16 +1393,19 @@ export const EditorScreen: React.FC = () => {
             })}
           </div>
 
-          <div className="text-[11px] text-stone-400 dark:text-stone-500 pt-1 text-center">
+          <div className="hidden sm:block text-[11px] text-stone-400 dark:text-stone-500 pt-1 text-center">
             Click frame to select • Drag photo to pan • Drag/rotate stickers with handles
           </div>
         </div>
 
-        {/* Right Column: Clean Studio Controls - Stable height on desktop */}
-        <div className="w-full min-w-0 md:col-span-5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-5 flex flex-col min-h-[660px] md:h-[780px] overflow-hidden">
-          {/* Tab Selector - Fixed at top of right panel */}
-          <div className="grid grid-cols-5 gap-1 p-1 bg-stone-100 dark:bg-stone-800 rounded-xl flex-shrink-0 mb-4">
+        {/* Bottom/Right: Studio Tool Tray — ~47% split-viewport above floating bottom pill on mobile, 780px on desktop */}
+        <div
+          className="flex-[47] min-h-0 w-full min-w-0 md:flex-none md:col-span-5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-3 sm:p-5 flex flex-col md:h-[780px] overflow-hidden"
+        >
+          {/* Tab Selector - Fixed at top of right panel with thumb-friendly 44px height */}
+          <div className="grid grid-cols-6 gap-1 p-1 bg-stone-100 dark:bg-stone-800 rounded-xl flex-shrink-0 mb-3 sm:mb-4">
             {[
+              { id: 'frame', label: 'Frame', icon: Palette },
               { id: 'filter', label: 'Filters', icon: Sliders },
               { id: 'adjust', label: 'Adjust', icon: Sun },
               { id: 'zoom', label: 'Zoom', icon: ZoomIn },
@@ -1358,21 +1418,139 @@ export const EditorScreen: React.FC = () => {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                  className={`flex flex-col items-center py-2 px-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                  className={`flex flex-col items-center justify-center min-h-[44px] py-1.5 px-0.5 rounded-lg text-[11px] sm:text-xs font-medium transition-all cursor-pointer ${
                     isActive
                       ? 'bg-theme-soft/50 dark:bg-stone-800 text-theme-primary border border-theme-primary font-semibold'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-black dark:hover:text-white'
+                      : 'text-stone-600 dark:text-stone-400 hover:text-black dark:hover:text-white border border-transparent'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 mb-0.5" />
-                  <span>{tab.label}</span>
+                  <span className="truncate max-w-full">{tab.label}</span>
                 </button>
               );
             })}
           </div>
 
-          {/* Scrollable Tool Drawer - Generous padding to prevent cutting off controls */}
-          <div className="flex-1 overflow-y-auto pr-1 pb-10 min-w-0">
+          {/* Scrollable Tool Drawer */}
+          <div className="flex-1 overflow-y-auto pr-1 pb-6 sm:pb-10 min-w-0">
+            {/* TAB 0: LIVE FRAME SWITCHER */}
+            {activeTab === 'frame' && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-fredoka font-semibold text-xs text-theme-primary">
+                    Photostrip Frame
+                  </span>
+                  <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-stone-100 dark:bg-stone-800 border border-stone-200/70 dark:border-stone-700/70">
+                    {(
+                      [
+                        { id: 'all', label: 'All' },
+                        { id: 'holiday', label: 'Holiday' },
+                        { id: 'classic', label: 'Classic' },
+                      ] as const
+                    ).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setFrameFilter(tab.id)}
+                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer ${
+                          frameFilter === tab.id
+                            ? 'bg-white dark:bg-stone-900 text-theme-primary font-semibold shadow-xs'
+                            : 'text-stone-600 dark:text-stone-400'
+                        }`}
+                      >
+                        {tab.id === 'holiday' && <Snowflake className="w-3 h-3" />}
+                        <span>{tab.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  {studioVisibleTemplates.map((tmpl) => {
+                    const isSelected = selectedTemplateId === tmpl.id;
+                    const overlayUrl = studioTemplateOverlays[tmpl.id];
+                    return (
+                      <button
+                        key={tmpl.id}
+                        type="button"
+                        onClick={() => setSelectedTemplateId(tmpl.id)}
+                        className={`p-2 rounded-xl border-2 text-left transition-all cursor-pointer flex flex-col items-center gap-1.5 ${
+                          isSelected
+                            ? 'border-theme-primary bg-theme-soft/25 dark:bg-stone-800 ring-1 ring-theme-primary/30'
+                            : 'border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700 bg-white dark:bg-stone-900'
+                        }`}
+                      >
+                        <div
+                          className="h-20 aspect-[3/5] rounded shadow-xs overflow-hidden relative ring-1 ring-stone-200/80 dark:ring-stone-700/70"
+                          style={{ backgroundColor: tmpl.backgroundColor }}
+                        >
+                          {LAYOUTS.double.slots.map((slot) => (
+                            <div
+                              key={slot.id}
+                              className="absolute"
+                              style={{
+                                left: `${(slot.x / LAYOUTS.double.width) * 100}%`,
+                                top: `${(slot.y / LAYOUTS.double.height) * 100}%`,
+                                width: `${(slot.width / LAYOUTS.double.width) * 100}%`,
+                                height: `${(slot.height / LAYOUTS.double.height) * 100}%`,
+                                backgroundColor:
+                                  tmpl.theme === 'noir' || tmpl.theme === 'filmstrip' || tmpl.theme === 'nye-midnight'
+                                    ? '#1E2436'
+                                    : tmpl.theme === 'holiday-crimson'
+                                    ? '#4A1014'
+                                    : '#FFFFFF',
+                              }}
+                            />
+                          ))}
+                          {overlayUrl && (
+                            <img
+                              src={overlayUrl}
+                              alt=""
+                              aria-hidden="true"
+                              className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                            />
+                          )}
+                        </div>
+                        <span className={`text-[11px] font-medium truncate w-full text-center ${
+                          isSelected ? 'text-theme-primary font-semibold' : 'text-stone-700 dark:text-stone-200'
+                        }`}>
+                          {tmpl.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+
+                  {frameFilter !== 'holiday' && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTemplateId('custom')}
+                      className={`p-2 rounded-xl border-2 text-left transition-all cursor-pointer flex flex-col items-center gap-1.5 ${
+                        selectedTemplateId === 'custom'
+                          ? 'border-theme-primary bg-theme-soft/25 dark:bg-stone-800 ring-1 ring-theme-primary/30'
+                          : 'border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700 bg-white dark:bg-stone-900'
+                      }`}
+                    >
+                      <div
+                        className="h-20 aspect-[3/5] rounded shadow-xs overflow-hidden relative border flex flex-col items-center justify-center gap-1 p-1"
+                        style={{
+                          backgroundColor: customTheme.backgroundColor,
+                          borderColor: customTheme.borderColor,
+                        }}
+                      >
+                        <div className="w-full h-5 rounded-[1px] bg-white/90 border" style={{ borderColor: customTheme.borderColor }} />
+                        <div className="w-full h-5 rounded-[1px] bg-white/90 border" style={{ borderColor: customTheme.borderColor }} />
+                      </div>
+                      <span className={`text-[11px] font-medium truncate w-full text-center ${
+                        selectedTemplateId === 'custom' ? 'text-theme-primary font-semibold' : 'text-stone-700 dark:text-stone-200'
+                      }`}>
+                        Custom
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* TAB 1: FILTERS */}
           {activeTab === 'filter' && (
             <div className="space-y-4">
@@ -1599,7 +1777,8 @@ export const EditorScreen: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setDateStamp(prev => ({ ...prev, stampFontSize: Math.max(16, (prev.stampFontSize || 26) - 2) }))}
-                              className="w-7 h-7 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 flex items-center justify-center cursor-pointer text-stone-600 dark:text-stone-300"
+                              aria-label="Decrease text size"
+                              className="w-10 h-10 sm:w-8 sm:h-8 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 flex items-center justify-center cursor-pointer text-stone-600 dark:text-stone-300"
                             >
                               <Minus className="w-3 h-3" />
                             </button>
@@ -1615,7 +1794,8 @@ export const EditorScreen: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setDateStamp(prev => ({ ...prev, stampFontSize: Math.min(44, (prev.stampFontSize || 26) + 2) }))}
-                              className="w-7 h-7 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 flex items-center justify-center cursor-pointer text-stone-600 dark:text-stone-300"
+                              aria-label="Increase text size"
+                              className="w-10 h-10 sm:w-8 sm:h-8 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 flex items-center justify-center cursor-pointer text-stone-600 dark:text-stone-300"
                             >
                               <Plus className="w-3 h-3" />
                             </button>
@@ -1712,7 +1892,8 @@ export const EditorScreen: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setDateStamp(prev => ({ ...prev, dateFontSize: Math.max(11, (prev.dateFontSize || 16) - 1) }))}
-                              className="w-7 h-7 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 flex items-center justify-center cursor-pointer text-stone-600 dark:text-stone-300"
+                              aria-label="Decrease date size"
+                              className="w-10 h-10 sm:w-8 sm:h-8 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 flex items-center justify-center cursor-pointer text-stone-600 dark:text-stone-300"
                             >
                               <Minus className="w-3 h-3" />
                             </button>
@@ -1728,7 +1909,8 @@ export const EditorScreen: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setDateStamp(prev => ({ ...prev, dateFontSize: Math.min(28, (prev.dateFontSize || 16) + 1) }))}
-                              className="w-7 h-7 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 flex items-center justify-center cursor-pointer text-stone-600 dark:text-stone-300"
+                              aria-label="Increase date size"
+                              className="w-10 h-10 sm:w-8 sm:h-8 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 flex items-center justify-center cursor-pointer text-stone-600 dark:text-stone-300"
                             >
                               <Plus className="w-3 h-3" />
                             </button>
@@ -1794,7 +1976,7 @@ export const EditorScreen: React.FC = () => {
                           type="button"
                           onClick={() => setDateStamp(prev => ({ ...prev, color: c }))}
                           aria-label={`Select color ${c}`}
-                          className={`w-7 h-7 rounded-full border border-stone-300 dark:border-stone-600 transition-all cursor-pointer ${
+                          className={`w-9 h-9 sm:w-7 sm:h-7 rounded-full border border-stone-300 dark:border-stone-600 transition-all cursor-pointer ${
                             dateStamp.color === c ? 'scale-110 ring-2 ring-kiwali-coral ring-offset-2 ring-offset-white dark:ring-offset-stone-900' : 'hover:scale-105'
                           }`}
                           style={{ backgroundColor: c }}
@@ -2041,8 +2223,8 @@ export const EditorScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* Prominent Bottom CTA Bar (Desktop only, mobile actions are hosted inside the floating navbar) */}
-      <div className="hidden sm:flex mt-8 pt-4 border-t border-stone-200 dark:border-stone-800 flex-col sm:flex-row items-center justify-between gap-3">
+      {/* Prominent Bottom CTA Bar (Desktop md+ only; mobile Studio has dedicated top bar with Back & Save) */}
+      <div className="hidden md:flex mt-8 pt-4 border-t border-stone-200 dark:border-stone-800 flex-col sm:flex-row items-center justify-between gap-3">
         <button
           onClick={() => setStep('review')}
           className="w-full sm:w-auto soft-btn-secondary text-sm px-5 py-3 flex items-center justify-center gap-2 cursor-pointer"

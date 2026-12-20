@@ -197,21 +197,21 @@ export const Navbar: React.FC = () => {
         )}
       </header>
 
-      {/* Modern Floating Mobile Navbar & Action Pill — Visible on Steps 1, 3, 4, 5 (Auto-hides on Step 2 Capture) */}
+      {/* Modern Floating Mobile Navbar & Action Pill — Consistent across Steps 1, 3, 4, 5 (Auto-hides only on Step 2 Capture) */}
       {step !== 'landing' && step !== 'capture' && (
         <aside
           aria-label="Mobile Navigation & Actions"
-          className="sm:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-50 w-[calc(100vw-1.5rem)] max-w-md bg-white/95 dark:bg-stone-900/95 backdrop-blur-xl border border-stone-200/90 dark:border-stone-800 rounded-full p-1.5 px-2 flex items-center justify-between gap-1.5 transition-all duration-300 animate-in fade-in slide-in-from-bottom-3 overflow-hidden"
+          className={`${step === 'editor' ? 'md:hidden' : 'sm:hidden'} fixed bottom-3 left-1/2 -translate-x-1/2 z-50 w-[calc(100vw-1.5rem)] max-w-md bg-white/95 dark:bg-stone-900/95 backdrop-blur-xl border border-stone-200/90 dark:border-stone-800 rounded-full p-1.5 px-2 flex items-center justify-between gap-1.5 transition-all duration-300 animate-in fade-in slide-in-from-bottom-3 overflow-hidden shadow-lg`}
           style={{ marginBottom: 'var(--safe-bottom, 0px)' }}
         >
-          {/* Left: Previous / Back Button */}
+          {/* Left: Previous / Back Button (44px thumb target) */}
           <div className="flex-1 flex justify-start">
             <button
               onClick={handleMobileBack}
-              className="h-8 px-2.5 rounded-full text-xs font-fredoka font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1 cursor-pointer transition-colors flex-shrink-0"
+              className="min-h-[44px] px-3.5 rounded-full text-xs font-fredoka font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1.5 cursor-pointer transition-colors flex-shrink-0"
               title="Previous Step"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-stone-500" />
+              <ArrowLeft className="w-4 h-4 text-stone-500" />
               <span>{step === 'layout' ? 'Exit' : 'Back'}</span>
             </button>
           </div>
@@ -227,21 +227,21 @@ export const Navbar: React.FC = () => {
             </div>
           </div>
 
-          {/* Right: Primary Action Button for this step (Sized proportionally with rounded-full nested radius) */}
+          {/* Right: Primary Action Button for this step (44px thumb target) */}
           <div className="flex-1 flex justify-end">
             {mobileAction && (
               <button
                 onClick={mobileAction.onClick}
                 disabled={mobileAction.disabled}
-                className={`h-8 px-3 rounded-full text-xs font-fredoka font-semibold flex items-center gap-1 transition-all flex-shrink-0 cursor-pointer ${
+                className={`min-h-[44px] px-4 rounded-full text-xs font-fredoka font-semibold flex items-center gap-1.5 transition-all flex-shrink-0 cursor-pointer ${
                   mobileAction.disabled
                     ? 'bg-stone-200 dark:bg-stone-800 text-stone-400 cursor-not-allowed'
                     : 'bg-theme-primary hover:bg-theme-primary-hover text-white active:scale-95'
                 }`}
               >
-                <mobileAction.icon className="w-3.5 h-3.5" />
+                <mobileAction.icon className="w-4 h-4" />
                 <span>{mobileAction.label}</span>
-                {mobileAction.showArrow && <ArrowRight className="w-3 h-3" />}
+                {mobileAction.showArrow && <ArrowRight className="w-3.5 h-3.5" />}
               </button>
             )}
           </div>

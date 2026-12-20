@@ -72,7 +72,8 @@ export const NavbarToolsMenu: React.FC = () => {
       <button
         onClick={() => setIsOpen(prev => !prev)}
         title="Customize Theme, Fonts & Sound"
-        className={`w-8 h-8 sm:w-auto sm:px-3 sm:py-1.5 rounded-full border text-xs font-semibold flex items-center justify-center sm:gap-2 transition-all cursor-pointer flex-shrink-0 ${
+        aria-label="Customize Theme, Fonts & Sound"
+        className={`w-11 h-11 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-full border text-xs font-semibold flex items-center justify-center sm:gap-2 transition-all cursor-pointer flex-shrink-0 ${
           isOpen
             ? 'border-theme-primary bg-theme-soft/50 dark:bg-stone-800 ring-2 ring-theme-primary/30 text-black dark:text-white'
             : 'border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-black dark:text-white hover:border-theme-primary hover:bg-theme-soft/20 dark:hover:bg-stone-800'
@@ -170,7 +171,7 @@ export const NavbarToolsMenu: React.FC = () => {
                     }}
                     title={p.name}
                     aria-label={`Select ${p.name} palette`}
-                    className={`w-8 h-8 rounded-full flex items-center justify-center transition-transform cursor-pointer relative ${
+                    className={`w-10 h-10 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition-transform cursor-pointer relative ${
                       isSelected ? 'scale-110 ring-2 ring-stone-900 dark:ring-white ring-offset-2 dark:ring-offset-stone-900' : 'hover:scale-105'
                     }`}
                     style={{ backgroundColor: p.color }}

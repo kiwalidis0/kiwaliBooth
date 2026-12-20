@@ -36,9 +36,8 @@ function getOrientationState(): ScreenOrientationState {
   // Mobile landscape: viewport height is short (e.g. phones in landscape are 360px-430px)
   const isMobileLandscape = isPhysicalLandscape && window.innerHeight <= 540;
 
-  const isTouchDevice = 'ontouchstart' in window || (navigator.maxTouchPoints ?? 0) > 0;
-  const isSmallViewport = window.innerWidth <= 768 || window.innerHeight <= 540;
-  const isMobile = isMobileLandscape || (isTouchDevice && isSmallViewport);
+  const isSmallViewport = window.innerWidth < 768 || window.innerHeight <= 540;
+  const isMobile = isMobileLandscape || isSmallViewport;
 
   return {
     isPortrait,

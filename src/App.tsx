@@ -35,11 +35,11 @@ const MainContent: React.FC<MainContentProps> = ({ onOpenPrivacy }) => {
 };
 
 const AppLayout: React.FC = () => {
-  const { step, captureOrientation, isHolidayMode } = useBooth();
+  const { step, isHolidayMode } = useBooth();
   const [isPrivacyOpen, setIsPrivacyOpen] = useState<boolean>(false);
 
-  // Auto-hide the navbar when in landscape capture mode
-  const hideNavbar = step === 'capture' && captureOrientation === 'landscape';
+  // Auto-hide the global navbar only during full-screen Capture (all orientations)
+  const hideNavbar = step === 'capture';
 
   return (
     <div

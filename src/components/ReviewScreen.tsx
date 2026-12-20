@@ -115,7 +115,7 @@ export const ReviewScreen: React.FC = () => {
           )}
         </div>
 
-        {/* Grid of Shots */}
+        {/* Grid of Shots (2-col on mobile for all multi-shot layouts) */}
         <div
           className={`grid gap-3 sm:gap-4 ${
             totalSlotsCount === 1
@@ -123,7 +123,7 @@ export const ReviewScreen: React.FC = () => {
               : totalSlotsCount === 2
               ? 'grid-cols-2 max-w-md mx-auto'
               : totalSlotsCount === 3
-              ? 'grid-cols-1 sm:grid-cols-3 max-w-2xl mx-auto'
+              ? 'grid-cols-2 sm:grid-cols-3 max-w-2xl mx-auto'
               : 'grid-cols-2 sm:grid-cols-4'
           }`}
         >
@@ -167,23 +167,23 @@ export const ReviewScreen: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Reorder controls for multi-shot layouts */}
+                {/* Reorder controls for multi-shot layouts (thumb-friendly 38px+ buttons) */}
                 {totalSlotsCount > 1 && (
                   <div className="flex items-center justify-between text-xs text-stone-400 py-1 border-b border-stone-100 dark:border-stone-800 mb-1.5 px-0.5">
-                    <span className="text-[10px] font-sans text-stone-400">Slot order</span>
+                    <span className="text-[11px] font-sans text-stone-500 dark:text-stone-400">Order</span>
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => reorderPhotos(slotId, slotId - 1)}
                         disabled={slotId === 0}
                         title="Move shot earlier"
                         aria-label="Move shot earlier"
-                        className={`p-1 rounded text-stone-600 dark:text-stone-300 ${
-                          slotId === 0 ? 'opacity-20 cursor-not-allowed' : 'hover:bg-stone-100 dark:hover:bg-stone-700 cursor-pointer'
+                        className={`min-w-[36px] min-h-[36px] sm:min-w-[28px] sm:min-h-[28px] flex items-center justify-center rounded-lg text-stone-600 dark:text-stone-300 ${
+                          slotId === 0 ? 'opacity-20 cursor-not-allowed' : 'bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 cursor-pointer'
                         }`}
                       >
-                        <ChevronLeft className="w-3 h-3" />
+                        <ChevronLeft className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                       </button>
-                      <span className="text-[10px] font-fredoka font-semibold text-stone-500">
+                      <span className="text-[11px] font-fredoka font-semibold text-stone-500 px-0.5">
                         {slotId + 1}/{totalSlotsCount}
                       </span>
                       <button
@@ -191,32 +191,33 @@ export const ReviewScreen: React.FC = () => {
                         disabled={slotId === totalSlotsCount - 1}
                         title="Move shot later"
                         aria-label="Move shot later"
-                        className={`p-1 rounded text-stone-600 dark:text-stone-300 ${
-                          slotId === totalSlotsCount - 1 ? 'opacity-20 cursor-not-allowed' : 'hover:bg-stone-100 dark:hover:bg-stone-700 cursor-pointer'
+                        className={`min-w-[36px] min-h-[36px] sm:min-w-[28px] sm:min-h-[28px] flex items-center justify-center rounded-lg text-stone-600 dark:text-stone-300 ${
+                          slotId === totalSlotsCount - 1 ? 'opacity-20 cursor-not-allowed' : 'bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 cursor-pointer'
                         }`}
                       >
-                        <ChevronRight className="w-3 h-3" />
+                        <ChevronRight className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                       </button>
                     </div>
                   </div>
                 )}
 
-                {/* Retake & Replace actions */}
+                {/* Retake & Replace actions (44px mobile touch targets) */}
                 <div className="flex items-center gap-1.5 pt-1">
                   <button
                     onClick={() => handleRetakeFrame(slotId)}
-                    className="flex-1 py-1.5 px-2 rounded-lg bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-medium border border-stone-200 dark:border-stone-700 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                    className="flex-1 min-h-[42px] sm:min-h-[34px] py-1.5 px-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-medium border border-stone-200 dark:border-stone-700 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <RotateCcw className="w-3 h-3 text-stone-500" />
+                    <RotateCcw className="w-3.5 h-3.5 text-stone-500" />
                     <span>Retake</span>
                   </button>
 
                   <button
                     onClick={() => fileInputRefs.current[slotId]?.click()}
-                    className="p-1.5 rounded-lg bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 transition-colors cursor-pointer"
+                    className="min-w-[42px] min-h-[42px] sm:min-w-[34px] sm:min-h-[34px] rounded-xl bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700 transition-colors flex items-center justify-center cursor-pointer"
                     title="Upload replacement photo"
+                    aria-label={`Upload replacement for shot ${slotId + 1}`}
                   >
-                    <Upload className="w-3 h-3" />
+                    <Upload className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                     <input
                       ref={(el) => {
                         fileInputRefs.current[slotId] = el;

@@ -7,6 +7,10 @@ import {
   RectangleHorizontal,
   Grid3X3,
   X,
+  Volume2,
+  VolumeX,
+  MoonStar,
+  Flashlight,
 } from 'lucide-react';
 import type { CameraFacingMode } from '../../types/photobooth';
 
@@ -19,6 +23,13 @@ interface ViewfinderSettingsProps {
   onToggleOrientation: () => void;
   showGrid: boolean;
   onToggleGrid: () => void;
+  isMuted?: boolean;
+  onToggleMute?: () => void;
+  boostEnabled?: boolean;
+  onToggleBoost?: () => void;
+  hasTorch?: boolean;
+  torchOn?: boolean;
+  onToggleTorch?: () => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   placement?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
@@ -38,6 +49,13 @@ export const ViewfinderSettings: React.FC<ViewfinderSettingsProps> = ({
   onToggleOrientation,
   showGrid,
   onToggleGrid,
+  isMuted,
+  onToggleMute,
+  boostEnabled,
+  onToggleBoost,
+  hasTorch,
+  torchOn,
+  onToggleTorch,
   open,
   onOpenChange,
   placement = 'top-right',
@@ -104,6 +122,42 @@ export const ViewfinderSettings: React.FC<ViewfinderSettingsProps> = ({
       active: showGrid,
       action: onToggleGrid,
     },
+    ...(onToggleBoost
+      ? [
+          {
+            id: 'boost',
+            icon: <MoonStar className="w-4 h-4" />,
+            label: 'Low-light boost',
+            hint: boostEnabled ? 'On' : 'Off',
+            active: Boolean(boostEnabled),
+            action: onToggleBoost,
+          },
+        ]
+      : []),
+    ...(hasTorch && onToggleTorch
+      ? [
+          {
+            id: 'torch',
+            icon: <Flashlight className="w-4 h-4" />,
+            label: 'Flashlight',
+            hint: torchOn ? 'On' : 'Off',
+            active: Boolean(torchOn),
+            action: onToggleTorch,
+          },
+        ]
+      : []),
+    ...(onToggleMute
+      ? [
+          {
+            id: 'sound',
+            icon: isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />,
+            label: 'Shutter audio',
+            hint: isMuted ? 'Muted' : 'On',
+            active: !isMuted,
+            action: onToggleMute,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -117,11 +171,11 @@ export const ViewfinderSettings: React.FC<ViewfinderSettingsProps> = ({
         aria-label="Viewfinder settings"
         title="Viewfinder settings"
         className={[
-          'w-10 h-10 rounded-full flex items-center justify-center border transition-all cursor-pointer select-none active:scale-95',
+          'w-11 h-11 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border transition-all cursor-pointer select-none active:scale-95',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white',
           open
             ? 'bg-theme-primary text-white border-theme-primary'
-            : 'bg-white/5 text-white/90 border-white/10 hover:bg-white/15 hover:text-white',
+            : 'bg-white/10 text-white/90 border-white/15 hover:bg-white/15 hover:text-white',
         ].join(' ')}
       >
         {open ? <X className="w-4 h-4" /> : <Settings2 className="w-4 h-4" />}

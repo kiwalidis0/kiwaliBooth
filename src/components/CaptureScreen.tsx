@@ -77,6 +77,8 @@ export const CaptureScreen: React.FC = () => {
     retakeIndex,
     setRetakeIndex,
     setStep,
+    isMuted,
+    toggleMute,
   } = useBooth();
 
   const layout = LAYOUTS[selectedLayoutId];
@@ -860,6 +862,13 @@ export const CaptureScreen: React.FC = () => {
                   onToggleOrientation={handleToggleOrientation}
                   showGrid={showGrid}
                   onToggleGrid={() => setShowGrid(p => !p)}
+                  isMuted={isMuted}
+                  onToggleMute={toggleMute}
+                  boostEnabled={boostEnabled}
+                  onToggleBoost={handleToggleBoost}
+                  hasTorch={hasTorch}
+                  torchOn={torchOn}
+                  onToggleTorch={handleToggleTorch}
                   open={settingsOpen}
                   onOpenChange={setSettingsOpen}
                 />
@@ -1094,6 +1103,365 @@ export const CaptureScreen: React.FC = () => {
         </div>
 
         {/* Confirmation Modal when navigating back with captured photos */}
+        <ConfirmModal
+          isOpen={showBackConfirm}
+          title="Leave and clear photos?"
+          message="Wait! Your pictures will not be saved. Download them first or they will be gone forever."
+          confirmLabel="Leave & Clear"
+          cancelLabel="Stay Here"
+          onConfirm={handleConfirmBack}
+          onCancel={() => setShowBackConfirm(false)}
+        />
+      </>
+    );
+  }
+
+  // --- ZERO-SCROLL NATIVE PORTRAIT CAMERA HUD (Mobile Portrait) ---
+  if (isMobile && !isSplitConsole) {
+    return (
+      <>
+        {showFlash && (
+          <div className="fixed inset-0 z-50 bg-white pointer-events-none transition-opacity duration-200" />
+        )}
+
+        {uploadFeedback && (
+          <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 bg-emerald-600/95 text-white text-xs font-medium rounded-full shadow-lg backdrop-blur-md pointer-events-none">
+            {uploadFeedback}
+          </div>
+        )}
+        {uploadWarnings.length > 0 && (
+          <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 bg-amber-600/95 text-white text-xs font-medium rounded-full shadow-lg backdrop-blur-md pointer-events-none flex items-center gap-1.5 max-w-[90vw]">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-200 shrink-0" />
+            <span className="truncate">{uploadWarnings[0]}</span>
+          </div>
+        )}
+
+        <div
+          ref={containerRef}
+          className="fixed inset-0 h-[100dvh] w-full overflow-hidden flex flex-col justify-between bg-[#0B0B0E] text-white select-none z-40"
+          style={{
+            paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0px))',
+            paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 0px))',
+          }}
+        >
+          {/* Top Native Camera HUD */}
+          <div className="w-full px-3.5 pb-2 flex items-center justify-between gap-2 shrink-0 z-20">
+            <button
+              onClick={handleBack}
+              className="w-11 h-11 rounded-full bg-white/10 border border-white/15 active:scale-95 flex items-center justify-center text-white transition-all cursor-pointer"
+              aria-label={retakeIndex !== null ? 'Cancel retake' : 'Back to layout'}
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+
+            {/* Center Shot Counter Pill */}
+            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-md">
+              <span className="text-xs font-fredoka font-bold text-white">
+                {retakeIndex !== null ? `Retake #${retakeIndex + 1}` : `Shot ${currentSlotTarget + 1} / ${shotsCount}`}
+              </span>
+              {shotsCount > 1 && (
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: shotsCount }).map((_, idx) => {
+                    const isFilled = photos.some(p => p.slotIndex === idx);
+                    const isCurrent = currentSlotTarget === idx;
+                    return (
+                      <button
+                        key={idx}
+                        onClick={() => setCurrentSlotTarget(idx)}
+                        aria-label={`Target shot ${idx + 1}`}
+                        className={`transition-all cursor-pointer rounded-full ${
+                          isCurrent
+                            ? 'w-2.5 h-2.5 bg-theme-primary ring-2 ring-theme-primary/50'
+                            : isFilled
+                            ? 'w-2 h-2 bg-emerald-400'
+                            : 'w-2 h-2 bg-white/30'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Right: Timer + Settings */}
+            <div className="flex items-center gap-1.5 relative">
+              <button
+                onClick={() => setTimerPickerOpen(prev => !prev)}
+                disabled={isCapturing}
+                className={`h-11 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-fredoka font-bold transition-all cursor-pointer active:scale-95 border ${
+                  countdownDuration > 0
+                    ? 'bg-theme-primary/25 border-theme-primary/60 text-white'
+                    : 'bg-white/10 border-white/15 text-white/85'
+                }`}
+                aria-label="Select countdown timer"
+                aria-expanded={timerPickerOpen}
+              >
+                <Timer className={`w-4 h-4 ${countdownDuration > 0 ? 'text-theme-primary' : 'text-white/75'}`} />
+                <span>{countdownDuration === 0 ? 'Off' : `${countdownDuration}s`}</span>
+              </button>
+
+              <ViewfinderSettings
+                placement="top-right"
+                hideOrientationToggle
+                isMirrored={isMirrored}
+                onToggleMirror={() => setIsMirrored(p => !p)}
+                cameraFacingMode={cameraFacingMode}
+                onFlipCamera={handleToggleFlipCamera}
+                isLandscape={isLandscape}
+                onToggleOrientation={handleToggleOrientation}
+                showGrid={showGrid}
+                onToggleGrid={() => setShowGrid(p => !p)}
+                isMuted={isMuted}
+                onToggleMute={toggleMute}
+                boostEnabled={boostEnabled}
+                onToggleBoost={handleToggleBoost}
+                hasTorch={hasTorch}
+                torchOn={torchOn}
+                onToggleTorch={handleToggleTorch}
+                open={settingsOpen}
+                onOpenChange={setSettingsOpen}
+              />
+
+              {timerPickerOpen && (
+                <div
+                  ref={timerPickerRef}
+                  className="absolute right-0 top-full mt-2 bg-stone-900/95 border border-white/15 rounded-2xl p-3 backdrop-blur-xl z-50 flex flex-col gap-2.5 w-56 shadow-2xl"
+                >
+                  <div className="flex items-center justify-between text-xs text-white font-fredoka font-semibold px-1">
+                    <span className="flex items-center gap-1.5">
+                      <Timer className="w-4 h-4 text-theme-primary" />
+                      Timer Delay
+                    </span>
+                    <button
+                      onClick={() => setTimerPickerOpen(false)}
+                      className="w-7 h-7 flex items-center justify-center text-white/60 hover:text-white cursor-pointer"
+                      aria-label="Close timer menu"
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1 bg-white/10 p-1 rounded-xl">
+                    {([3, 5, 10, 0] as const).map(n => (
+                      <button
+                        key={n}
+                        onClick={() => {
+                          setCountdownDuration(n);
+                          setTimerPickerOpen(false);
+                        }}
+                        className={`flex-1 min-h-[38px] rounded-lg text-xs font-fredoka font-bold text-center transition-all cursor-pointer ${
+                          countdownDuration === n
+                            ? 'bg-theme-primary text-white'
+                            : 'text-white/75 hover:text-white'
+                        }`}
+                      >
+                        {n === 0 ? 'Off' : `${n}s`}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      setTimerPickerOpen(false);
+                      startCountdownSequence();
+                    }}
+                    disabled={isCapturing}
+                    className="w-full min-h-[42px] px-3 soft-btn-coral text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer font-fredoka font-semibold active:scale-95"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-white" />
+                    <span>Auto-shoot all ({countdownDuration === 0 ? 'instant' : `${countdownDuration}s`})</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Center Edge-to-Edge Portrait Viewfinder */}
+          <div className="flex-1 min-h-0 w-full px-3 flex items-center justify-center relative">
+            <div className="relative h-full max-h-full aspect-[3/4] max-w-full rounded-3xl overflow-hidden bg-black border border-white/10 shadow-2xl">
+              <video
+                ref={setVideoRef}
+                autoPlay
+                playsInline
+                muted
+                className={`w-full h-full object-cover transition-transform duration-300 ${
+                  isMirrored ? 'scale-x-[-1]' : ''
+                } ${hasCameraAccess === false ? 'hidden' : 'block'}`}
+                style={{ filter: boostEnabled ? 'brightness(1.32) contrast(1.06)' : undefined }}
+              />
+
+              {/* Subtle Viewfinder Corner Brackets */}
+              <div aria-hidden className="absolute inset-0 pointer-events-none z-10 p-4">
+                <div className="relative w-full h-full">
+                  <div className="absolute top-0 left-0 w-5 h-5 border-t-2 border-l-2 border-white/60 rounded-tl-sm" />
+                  <div className="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2 border-white/60 rounded-tr-sm" />
+                  <div className="absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2 border-white/60 rounded-bl-sm" />
+                  <div className="absolute bottom-0 right-0 w-5 h-5 border-b-2 border-r-2 border-white/60 rounded-br-sm" />
+                </div>
+              </div>
+
+              {/* Rule of Thirds Grid */}
+              {showGrid && (
+                <div aria-hidden className="absolute inset-0 pointer-events-none z-10 grid grid-cols-3 grid-rows-3">
+                  <div className="border-r border-b border-white/20" />
+                  <div className="border-r border-b border-white/20" />
+                  <div className="border-b border-white/20" />
+                  <div className="border-r border-b border-white/20" />
+                  <div className="border-r border-b border-white/20" />
+                  <div className="border-b border-white/20" />
+                  <div className="border-r border-white/20" />
+                  <div className="border-r border-white/20" />
+                  <div />
+                </div>
+              )}
+
+              {/* Low-light / Torch Floating Pills inside Viewfinder */}
+              {(isLowLight || hasTorch) && (
+                <div className="absolute bottom-3 left-3 z-20 flex items-center gap-2">
+                  {isLowLight && (
+                    <button
+                      onClick={handleToggleBoost}
+                      className={`h-9 px-3 rounded-full text-xs font-medium flex items-center gap-1.5 backdrop-blur-md border cursor-pointer active:scale-95 ${
+                        boostEnabled
+                          ? 'bg-amber-400 text-black border-amber-300'
+                          : 'bg-black/55 text-amber-300 border-white/15'
+                      }`}
+                    >
+                      <MoonStar className="w-3.5 h-3.5" />
+                      <span>{boostEnabled ? 'Boost On' : 'Low Light'}</span>
+                    </button>
+                  )}
+                  {hasTorch && (
+                    <button
+                      onClick={handleToggleTorch}
+                      className={`w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md border cursor-pointer active:scale-95 ${
+                        torchOn
+                          ? 'bg-amber-400 text-black border-amber-300'
+                          : 'bg-black/55 text-white border-white/15'
+                      }`}
+                      aria-label={`Flashlight: ${torchOn ? 'On' : 'Off'}`}
+                    >
+                      <Flashlight className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Capture Status Badge */}
+              {captureBadge && (
+                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+                  <div className="px-3.5 py-1.5 rounded-full bg-stone-900/90 border border-white/20 text-white text-xs font-medium shadow-xl backdrop-blur-md">
+                    {captureBadge}
+                  </div>
+                </div>
+              )}
+
+              {/* Countdown Overlay */}
+              {countdown !== null && (
+                <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
+                  <div
+                    ref={countdownNumberRef}
+                    className="w-24 h-24 rounded-3xl bg-stone-900/85 border border-white/20 flex items-center justify-center shadow-2xl backdrop-blur-md"
+                  >
+                    {countdown > 0 ? (
+                      <span className="font-fredoka font-bold text-5xl text-theme-primary">
+                        {countdown}
+                      </span>
+                    ) : (
+                      <span className="font-fredoka font-bold text-lg text-theme-primary">
+                        Smile!
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Camera Error / Permission Fallback */}
+              {hasCameraAccess === false && (
+                <div className="absolute inset-0 z-20 bg-stone-950/95 flex flex-col items-center justify-center p-6 text-center gap-3">
+                  <AlertCircle className="w-8 h-8 text-theme-primary" />
+                  <p className="text-xs text-stone-300 max-w-xs leading-relaxed">
+                    {errorMessage || 'Camera access is unavailable. You can still upload photos from your gallery.'}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      onClick={() => setRetryTrigger(prev => prev + 1)}
+                      className="soft-btn-coral text-xs min-h-[40px] px-4 cursor-pointer"
+                    >
+                      Retry Camera
+                    </button>
+                    <button
+                      onClick={handleUseMockPhotos}
+                      className="soft-btn-secondary text-xs min-h-[40px] px-4 cursor-pointer flex items-center gap-1.5"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Samples</span>
+                    </button>
+                    <label className="soft-btn-secondary text-xs min-h-[40px] px-4 cursor-pointer flex items-center gap-1.5">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Upload</span>
+                      <input
+                        type="file"
+                        multiple
+                        accept="image/*"
+                        onChange={handleFileUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Bottom Thumb Zone: Compact Filmstrip + Gallery / Shutter / Flip */}
+          <div className="w-full px-6 pt-2.5 flex flex-col items-center gap-2.5 shrink-0 z-20">
+            {photos.length > 0 && (
+              <div className="w-full max-w-sm h-11 flex items-center justify-center">
+                <FilmStrip
+                  compact
+                  photos={photos}
+                  shotsCount={shotsCount}
+                  currentSlotTarget={currentSlotTarget}
+                  onSelectSlot={setCurrentSlotTarget}
+                  onDeleteSlot={(idx) => {
+                    setPhotos(prev => prev.filter(p => p.slotIndex !== idx));
+                    setCurrentSlotTarget(idx);
+                  }}
+                />
+              </div>
+            )}
+
+            <div className="w-full max-w-xs flex items-center justify-between">
+              <label
+                className="w-12 h-12 rounded-full bg-white/10 border border-white/15 active:scale-95 flex items-center justify-center text-white cursor-pointer transition-all"
+                aria-label="Upload photo from gallery"
+              >
+                <Upload className="w-5 h-5" />
+                <input
+                  type="file"
+                  name="photos-portrait"
+                  aria-label="Upload photos"
+                  multiple
+                  accept="image/*"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                />
+              </label>
+
+              <SnapCircle onSnap={handleShutterClick} disabled={isCapturing} countdown={countdown} />
+
+              <button
+                onClick={handleToggleFlipCamera}
+                className="w-12 h-12 rounded-full bg-white/10 border border-white/15 active:scale-95 flex items-center justify-center text-white cursor-pointer transition-all"
+                aria-label="Switch camera"
+              >
+                <RotateCw className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        </div>
+
         <ConfirmModal
           isOpen={showBackConfirm}
           title="Leave and clear photos?"
@@ -1345,7 +1713,7 @@ export const CaptureScreen: React.FC = () => {
                 </span>
               </div>
 
-              {/* Collapsed settings — Mirror / Camera / Frame / Grid */}
+              {/* Collapsed settings — Mirror / Camera / Frame / Grid / Boost / Torch / Audio */}
               <ViewfinderSettings
                 hideOrientationToggle={isMobile}
                 isMirrored={isMirrored}
@@ -1356,6 +1724,13 @@ export const CaptureScreen: React.FC = () => {
                 onToggleOrientation={handleToggleOrientation}
                 showGrid={showGrid}
                 onToggleGrid={() => setShowGrid(p => !p)}
+                isMuted={isMuted}
+                onToggleMute={toggleMute}
+                boostEnabled={boostEnabled}
+                onToggleBoost={handleToggleBoost}
+                hasTorch={hasTorch}
+                torchOn={torchOn}
+                onToggleTorch={handleToggleTorch}
                 open={settingsOpen}
                 onOpenChange={setSettingsOpen}
               />

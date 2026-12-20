@@ -46,6 +46,18 @@
     color: #000000;
   }
 
+  /* Holiday Mode refined seasonal surfaces */
+  html.holiday-mode:not(.dark) body {
+    background-color: #FCFBF7 !important;
+    color: #141714;
+  }
+
+  html.holiday-mode.dark body,
+  html.holiday-mode body.dark {
+    background-color: #0B1210 !important;
+    color: #F8FAFC;
+  }
+
   /* Dedicated theme color for main headings */
   h1, h2, .theme-heading {
     color: var(--theme-primary);

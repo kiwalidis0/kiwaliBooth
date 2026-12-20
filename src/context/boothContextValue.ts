@@ -63,6 +63,8 @@ export interface BoothContextType {
   isDarkMode: boolean;
   setIsDarkMode: (dark: boolean) => void;
   toggleDarkMode: () => void;
+  isHolidayMode: boolean;
+  setIsHolidayMode: (enabled: boolean) => void;
   fontSize: AppFontSize;
   setFontSize: (size: AppFontSize) => void;
   resetBooth: () => void;

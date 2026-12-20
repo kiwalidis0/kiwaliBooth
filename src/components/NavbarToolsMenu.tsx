@@ -8,7 +8,8 @@ import {
   Moon,
   Check,
   Type,
-  X
+  X,
+  Snowflake,
 } from 'lucide-react';
 import { useBooth } from '../context/useBooth';
 import type { ColorTheme, AppFontSize } from '../types/photobooth';
@@ -21,6 +22,8 @@ export const NavbarToolsMenu: React.FC = () => {
     setColorTheme,
     isDarkMode,
     setIsDarkMode,
+    isHolidayMode,
+    setIsHolidayMode,
     fontSize,
     setFontSize,
   } = useBooth();
@@ -61,6 +64,7 @@ export const NavbarToolsMenu: React.FC = () => {
   ];
 
   const activePalette = palettes.find(p => p.id === colorTheme) || palettes[0];
+  const indicatorColor = isHolidayMode ? (isDarkMode ? '#E11D48' : '#B91C1C') : activePalette.color;
 
   return (
     <div className="relative" ref={menuRef}>
@@ -76,7 +80,7 @@ export const NavbarToolsMenu: React.FC = () => {
       >
         <span
           className="hidden sm:inline-block w-2.5 h-2.5 rounded-full flex-shrink-0 ring-2 ring-white dark:ring-stone-900"
-          style={{ backgroundColor: activePalette.color }}
+          style={{ backgroundColor: indicatorColor }}
         />
         <Palette className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-theme-primary" />
         <span className="hidden sm:inline font-sans font-semibold">Theme</span>
@@ -104,6 +108,45 @@ export const NavbarToolsMenu: React.FC = () => {
             </button>
           </div>
 
+          {/* Section 0: Seasonal Holiday Mode */}
+          <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/70 border border-stone-200/80 dark:border-stone-700/80 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${
+                isHolidayMode
+                  ? 'bg-theme-primary text-white'
+                  : 'bg-stone-200/80 dark:bg-stone-700 text-stone-600 dark:text-stone-300'
+              }`}>
+                <Snowflake className="w-3.5 h-3.5" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-fredoka font-semibold text-xs text-black dark:text-white leading-tight">
+                  Holiday Mode
+                </div>
+                <div className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
+                  Festive palette &amp; snowfall
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isHolidayMode}
+              aria-label="Toggle Holiday Mode"
+              onClick={() => setIsHolidayMode(!isHolidayMode)}
+              className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-stone-900 ${
+                isHolidayMode
+                  ? 'bg-theme-primary'
+                  : 'bg-stone-300 dark:bg-stone-600'
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                  isHolidayMode ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+
           {/* Section 1: Palette Switcher */}
           <div>
             <div className="flex items-center justify-between mb-2">
@@ -111,17 +154,22 @@ export const NavbarToolsMenu: React.FC = () => {
                 Accent Palette
               </span>
               <span className="text-[11px] font-medium text-theme-primary">
-                {activePalette.name}
+                {isHolidayMode ? 'Holiday Crimson' : activePalette.name}
               </span>
             </div>
             <div className="grid grid-cols-6 gap-2">
               {palettes.map((p) => {
-                const isSelected = colorTheme === p.id;
+                const isSelected = !isHolidayMode && colorTheme === p.id;
                 return (
                   <button
                     key={p.id}
-                    onClick={() => setColorTheme(p.id)}
+                    type="button"
+                    onClick={() => {
+                      if (isHolidayMode) setIsHolidayMode(false);
+                      setColorTheme(p.id);
+                    }}
                     title={p.name}
+                    aria-label={`Select ${p.name} palette`}
                     className={`w-8 h-8 rounded-full flex items-center justify-center transition-transform cursor-pointer relative ${
                       isSelected ? 'scale-110 ring-2 ring-stone-900 dark:ring-white ring-offset-2 dark:ring-offset-stone-900' : 'hover:scale-105'
                     }`}

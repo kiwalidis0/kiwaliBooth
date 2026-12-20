@@ -474,8 +474,9 @@ const PhotostripStage = React.forwardRef<Konva.Stage, PhotostripStageProps>(
           {dateStamp.enabled && (() => {
             const hasStamp = (dateStamp.stampEnabled ?? false) && Boolean(dateStamp.stampText || dateStamp.customText);
             const hasDate = (dateStamp.dateEnabled ?? true) && Boolean(dateStamp.dateText);
-            const stampFontSize = dateStamp.stampFontSize || dateStamp.fontSize || 22;
-            const dateFontSize = dateStamp.dateFontSize || 13;
+            const layoutScale = layout.width > 600 ? 1.15 : 1;
+            const stampFontSize = Math.round((dateStamp.stampFontSize || dateStamp.fontSize || 26) * layoutScale);
+            const dateFontSize = Math.round((dateStamp.dateFontSize || 16) * layoutScale);
             const stampTextVal = (dateStamp.stampText || dateStamp.customText || '').trim();
             const dateTextVal = (dateStamp.dateText || getFormattedDate(dateStamp.format)).trim();
 
@@ -483,75 +484,82 @@ const PhotostripStage = React.forwardRef<Konva.Stage, PhotostripStageProps>(
 
             const lastSlot = layout.slots[layout.slots.length - 1];
             const slotBottom = lastSlot ? lastSlot.y + lastSlot.height : layout.height - 180;
-            const chinHeight = layout.height - slotBottom;
+            const watermarkClearance = 48;
+            const usableChinTop = slotBottom + 14;
+            const usableChinHeight = Math.max(40, layout.height - watermarkClearance - usableChinTop);
+            const horizontalInset = template.category === 'holiday' ? 92 : 24;
+            const textWidth = layout.width - horizontalInset * 2;
 
-            // Stacked layout: Memory text pushed towards top of chin, Date below, app watermark at very bottom
+            // Stacked layout: Memory text above Date stamp, both balanced cleanly inside the chin above the watermark
             if (hasStamp && hasDate) {
-              const dateY = layout.height - 68;
-              const stampY = slotBottom + Math.max(14, (chinHeight - 95 - stampFontSize) * 0.40);
+              const gap = Math.max(8, Math.round(usableChinHeight * 0.08));
+              const totalBlockHeight = stampFontSize + gap + dateFontSize;
+              const startY = usableChinTop + Math.max(0, (usableChinHeight - totalBlockHeight) / 2);
+              const dateY = startY + stampFontSize + gap;
               return (
                 <Group>
                   <KonvaText
-                    x={16}
-                    y={stampY}
-                    width={layout.width - 32}
+                    x={horizontalInset}
+                    y={startY}
+                    width={textWidth}
                     text={stampTextVal}
                     fontFamily={dateStamp.font}
                     fontSize={stampFontSize}
                     fontStyle="bold"
                     fill={dateStamp.color}
                     align="center"
-                    letterSpacing={1.5}
+                    letterSpacing={1.2}
                   />
                   <KonvaText
-                    x={16}
+                    x={horizontalInset}
                     y={dateY}
-                    width={layout.width - 32}
+                    width={textWidth}
                     text={dateTextVal}
                     fontFamily="monospace"
                     fontSize={dateFontSize}
                     fontStyle="normal"
                     fill={dateStamp.color}
-                    opacity={0.82}
+                    opacity={0.85}
                     align="center"
-                    letterSpacing={2}
+                    letterSpacing={1.8}
                   />
                 </Group>
               );
             }
 
-            // Only Stamp active: pushed towards top of chin
+            // Only Stamp active: centered cleanly inside usable chin
             if (hasStamp) {
-              const stampY = slotBottom + Math.max(16, (chinHeight - 45 - stampFontSize) * 0.45);
+              const stampY = usableChinTop + Math.max(0, (usableChinHeight - stampFontSize) / 2);
               return (
                 <KonvaText
-                  x={16}
+                  x={horizontalInset}
                   y={stampY}
-                  width={layout.width - 32}
+                  width={textWidth}
                   text={stampTextVal}
                   fontFamily={dateStamp.font}
                   fontSize={stampFontSize}
                   fontStyle="bold"
                   fill={dateStamp.color}
                   align="center"
-                  letterSpacing={1.5}
+                  letterSpacing={1.2}
                 />
               );
             }
 
-            // Only Date active
+            // Only Date active: centered cleanly inside usable chin above the watermark
+            const dateY = usableChinTop + Math.max(0, (usableChinHeight - dateFontSize) / 2);
             return (
               <KonvaText
-                x={16}
-                y={layout.height - 65}
-                width={layout.width - 32}
+                x={horizontalInset}
+                y={dateY}
+                width={textWidth}
                 text={dateTextVal}
                 fontFamily="monospace"
                 fontSize={dateFontSize}
                 fontStyle="normal"
                 fill={dateStamp.color}
                 align="center"
-                letterSpacing={2}
+                letterSpacing={1.8}
               />
             );
           })()}
@@ -1584,29 +1592,29 @@ export const EditorScreen: React.FC = () => {
                           <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 mb-1">
                             <span>Text Size</span>
                             <span className="font-sans font-medium text-[10px] text-stone-400">
-                              {dateStamp.stampFontSize || 22}px
+                              {dateStamp.stampFontSize || 26}px
                             </span>
                           </div>
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
-                              onClick={() => setDateStamp(prev => ({ ...prev, stampFontSize: Math.max(14, (prev.stampFontSize || 22) - 2) }))}
+                              onClick={() => setDateStamp(prev => ({ ...prev, stampFontSize: Math.max(16, (prev.stampFontSize || 26) - 2) }))}
                               className="w-7 h-7 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 flex items-center justify-center cursor-pointer text-stone-600 dark:text-stone-300"
                             >
                               <Minus className="w-3 h-3" />
                             </button>
                             <input
                               type="range"
-                              min="14"
-                              max="36"
+                              min="16"
+                              max="44"
                               step="1"
-                              value={dateStamp.stampFontSize || 22}
+                              value={dateStamp.stampFontSize || 26}
                               onChange={(e) => setDateStamp(prev => ({ ...prev, stampFontSize: parseInt(e.target.value, 10) }))}
                               className="flex-1 accent-kiwali-coral cursor-pointer"
                             />
                             <button
                               type="button"
-                              onClick={() => setDateStamp(prev => ({ ...prev, stampFontSize: Math.min(36, (prev.stampFontSize || 22) + 2) }))}
+                              onClick={() => setDateStamp(prev => ({ ...prev, stampFontSize: Math.min(44, (prev.stampFontSize || 26) + 2) }))}
                               className="w-7 h-7 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 flex items-center justify-center cursor-pointer text-stone-600 dark:text-stone-300"
                             >
                               <Plus className="w-3 h-3" />
@@ -1614,17 +1622,17 @@ export const EditorScreen: React.FC = () => {
                           </div>
                           <div className="grid grid-cols-4 gap-1.5 mt-1.5">
                             {[
-                              { label: 'S', size: 16 },
-                              { label: 'M', size: 22 },
-                              { label: 'L', size: 28 },
-                              { label: 'XL', size: 34 },
+                              { label: 'S', size: 18 },
+                              { label: 'M', size: 26 },
+                              { label: 'L', size: 34 },
+                              { label: 'XL', size: 42 },
                             ].map(preset => (
                               <button
                                 key={preset.label}
                                 type="button"
                                 onClick={() => setDateStamp(prev => ({ ...prev, stampFontSize: preset.size }))}
                                 className={`py-0.5 text-[10px] rounded-md border text-center transition-all cursor-pointer ${
-                                  (dateStamp.stampFontSize || 22) === preset.size
+                                  (dateStamp.stampFontSize || 26) === preset.size
                                     ? 'border-kiwali-coral bg-kiwali-soft-pink/30 font-semibold text-stone-900 dark:text-white dark:bg-stone-800'
                                     : 'border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-400 hover:bg-stone-100'
                                 }`}
@@ -1697,29 +1705,29 @@ export const EditorScreen: React.FC = () => {
                           <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 mb-1">
                             <span>Date Size</span>
                             <span className="font-sans font-medium text-[10px] text-stone-400">
-                              {dateStamp.dateFontSize || 13}px
+                              {dateStamp.dateFontSize || 16}px
                             </span>
                           </div>
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
-                              onClick={() => setDateStamp(prev => ({ ...prev, dateFontSize: Math.max(9, (prev.dateFontSize || 13) - 1) }))}
+                              onClick={() => setDateStamp(prev => ({ ...prev, dateFontSize: Math.max(11, (prev.dateFontSize || 16) - 1) }))}
                               className="w-7 h-7 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 flex items-center justify-center cursor-pointer text-stone-600 dark:text-stone-300"
                             >
                               <Minus className="w-3 h-3" />
                             </button>
                             <input
                               type="range"
-                              min="9"
-                              max="24"
+                              min="11"
+                              max="28"
                               step="1"
-                              value={dateStamp.dateFontSize || 13}
+                              value={dateStamp.dateFontSize || 16}
                               onChange={(e) => setDateStamp(prev => ({ ...prev, dateFontSize: parseInt(e.target.value, 10) }))}
                               className="flex-1 accent-kiwali-coral cursor-pointer"
                             />
                             <button
                               type="button"
-                              onClick={() => setDateStamp(prev => ({ ...prev, dateFontSize: Math.min(24, (prev.dateFontSize || 13) + 1) }))}
+                              onClick={() => setDateStamp(prev => ({ ...prev, dateFontSize: Math.min(28, (prev.dateFontSize || 16) + 1) }))}
                               className="w-7 h-7 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 flex items-center justify-center cursor-pointer text-stone-600 dark:text-stone-300"
                             >
                               <Plus className="w-3 h-3" />
@@ -1727,17 +1735,17 @@ export const EditorScreen: React.FC = () => {
                           </div>
                           <div className="grid grid-cols-4 gap-1.5 mt-1.5">
                             {[
-                              { label: 'S', size: 10 },
-                              { label: 'M', size: 13 },
-                              { label: 'L', size: 16 },
-                              { label: 'XL', size: 20 },
+                              { label: 'S', size: 12 },
+                              { label: 'M', size: 16 },
+                              { label: 'L', size: 20 },
+                              { label: 'XL', size: 24 },
                             ].map(preset => (
                               <button
                                 key={preset.label}
                                 type="button"
                                 onClick={() => setDateStamp(prev => ({ ...prev, dateFontSize: preset.size }))}
                                 className={`py-0.5 text-[10px] rounded-md border text-center transition-all cursor-pointer ${
-                                  (dateStamp.dateFontSize || 13) === preset.size
+                                  (dateStamp.dateFontSize || 16) === preset.size
                                     ? 'border-kiwali-coral bg-kiwali-soft-pink/30 font-semibold text-stone-900 dark:text-white dark:bg-stone-800'
                                     : 'border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-400 hover:bg-stone-100'
                                 }`}

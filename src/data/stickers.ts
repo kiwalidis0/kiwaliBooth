@@ -1,7 +1,7 @@
 export interface VectorSticker {
   id: string;
   name: string;
-  category: 'Cute' | 'Love' | 'Celebration' | 'Photo';
+  category: 'Holiday' | 'Cute' | 'Love' | 'Celebration' | 'Photo';
   svg: string;
   dataUrl: string;
 }
@@ -10,10 +10,130 @@ function svgToDataUrl(svg: string): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg.trim())}`;
 }
 
-export const STICKER_CATEGORIES = ['Cute', 'Love', 'Celebration', 'Photo'] as const;
+export const STICKER_CATEGORIES = ['Holiday', 'Cute', 'Love', 'Celebration', 'Photo'] as const;
 export type StickerCategory = typeof STICKER_CATEGORIES[number];
 
 const RAW_STICKERS: Omit<VectorSticker, 'dataUrl'>[] = [
+  // --- HOLIDAY (CHRISTMAS & NEW YEAR) ---
+  {
+    id: 'holiday-pine-wreath',
+    name: 'Pine Wreath',
+    category: 'Holiday',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="30" fill="none" stroke="#1B4332" stroke-width="14" />
+      <circle cx="50" cy="50" r="30" fill="none" stroke="#2D6A4F" stroke-width="8" stroke-dasharray="10 6" />
+      <circle cx="28" cy="36" r="3.5" fill="#DC2626" />
+      <circle cx="72" cy="36" r="3.5" fill="#DC2626" />
+      <circle cx="24" cy="58" r="3" fill="#F59E0B" />
+      <circle cx="76" cy="58" r="3" fill="#F59E0B" />
+      <circle cx="50" cy="80" r="3.5" fill="#DC2626" />
+      <path d="M50 22 C42 12 28 14 32 26 C36 32 46 26 50 24 Z" fill="#DC2626" />
+      <path d="M50 22 C58 12 72 14 68 26 C64 32 54 26 50 24 Z" fill="#DC2626" />
+      <path d="M46 25 L38 40 L44 37 L49 26 Z" fill="#B91C1C" />
+      <path d="M54 25 L62 40 L56 37 L51 26 Z" fill="#B91C1C" />
+      <circle cx="50" cy="23" r="4.5" fill="#EF4444" stroke="#991B1B" stroke-width="1.5" />
+    </svg>`,
+  },
+  {
+    id: 'holiday-holly',
+    name: 'Holly & Berries',
+    category: 'Holiday',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <path d="M48 52 C36 38 18 36 12 46 C20 52 16 62 24 68 C34 64 42 64 48 56 Z" fill="#15803D" stroke="#14532D" stroke-width="2.5" stroke-linejoin="round" />
+      <path d="M52 52 C64 38 82 36 88 46 C80 52 84 62 76 68 C66 64 58 64 52 56 Z" fill="#166534" stroke="#14532D" stroke-width="2.5" stroke-linejoin="round" />
+      <path d="M18 49 L44 54 M82 49 L56 54" stroke="#4ADE80" stroke-width="1.8" stroke-linecap="round" opacity="0.65" />
+      <circle cx="50" cy="48" r="8" fill="#DC2626" stroke="#991B1B" stroke-width="2" />
+      <circle cx="42" cy="58" r="7.5" fill="#B91C1C" stroke="#7F1D1D" stroke-width="2" />
+      <circle cx="58" cy="58" r="7.5" fill="#EF4444" stroke="#991B1B" stroke-width="2" />
+      <circle cx="48" cy="45" r="2.2" fill="#FCA5A5" />
+      <circle cx="56" cy="55" r="2" fill="#FCA5A5" />
+    </svg>`,
+  },
+  {
+    id: 'holiday-snowflake',
+    name: 'Crystal Flake',
+    category: 'Holiday',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <g stroke="#38BDF8" stroke-width="4.5" stroke-linecap="round" fill="none">
+        <line x1="50" y1="12" x2="50" y2="88" />
+        <line x1="12" y1="50" x2="88" y2="50" />
+        <line x1="23" y1="23" x2="77" y2="77" />
+        <line x1="77" y1="23" x2="23" y2="77" />
+        <path d="M40 22 L50 30 L60 22 M40 78 L50 70 L60 78" />
+        <path d="M22 40 L30 50 L22 60 M78 40 L70 50 L78 60" />
+      </g>
+      <circle cx="50" cy="50" r="9" fill="#E0F2FE" stroke="#0284C7" stroke-width="3" />
+    </svg>`,
+  },
+  {
+    id: 'holiday-ornament',
+    name: 'Gold Bauble',
+    category: 'Holiday',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <path d="M50 8 V20" stroke="#B45309" stroke-width="3" stroke-linecap="round" />
+      <rect x="42" y="18" width="16" height="9" rx="2" fill="#F59E0B" stroke="#B45309" stroke-width="2" />
+      <circle cx="50" cy="56" r="30" fill="#B91C1C" stroke="#7F1D1D" stroke-width="3" />
+      <path d="M22 50 Q50 62 78 50" fill="none" stroke="#F5D061" stroke-width="4" />
+      <path d="M23 62 Q50 74 77 62" fill="none" stroke="#F5D061" stroke-width="2.5" opacity="0.85" />
+      <path d="M50 36 Q50 46 40 46 Q50 46 50 56 Q50 46 60 46 Q50 46 50 36 Z" fill="#FEF3C7" />
+      <circle cx="37" cy="40" r="4" fill="#FCA5A5" opacity="0.45" />
+    </svg>`,
+  },
+  {
+    id: 'holiday-santa-hat',
+    name: 'Santa Hat',
+    category: 'Holiday',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <path d="M18 68 C22 32 48 16 74 28 C82 32 84 42 82 50 C70 40 62 46 68 68 Z" fill="#DC2626" stroke="#991B1B" stroke-width="2.5" stroke-linejoin="round" />
+      <rect x="14" y="64" width="60" height="16" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2.5" />
+      <circle cx="82" cy="52" r="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2.5" />
+    </svg>`,
+  },
+  {
+    id: 'holiday-festive-bow',
+    name: 'Crimson Bow',
+    category: 'Holiday',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <path d="M50 44 C40 24 14 22 20 50 C24 62 44 52 50 48 Z" fill="#B91C1C" stroke="#7F1D1D" stroke-width="2.5" />
+      <path d="M50 44 C60 24 86 22 80 50 C76 62 56 52 50 48 Z" fill="#B91C1C" stroke="#7F1D1D" stroke-width="2.5" />
+      <path d="M42 50 C36 68 28 84 24 88 C32 82 42 74 48 54 Z" fill="#991B1B" />
+      <path d="M58 50 C64 68 72 84 76 88 C68 82 58 74 52 54 Z" fill="#991B1B" />
+      <circle cx="50" cy="46" r="8" fill="#F5D061" stroke="#B45309" stroke-width="2.5" />
+    </svg>`,
+  },
+  {
+    id: 'nye-champagne',
+    name: 'Champagne Toast',
+    category: 'Holiday',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <g transform="rotate(-16 36 52)">
+        <path d="M26 24 H46 L42 54 C41 60 31 60 30 54 Z" fill="#FEF3C7" stroke="#B45309" stroke-width="2.5" />
+        <path d="M28 36 H44 L42 54 C41 59 31 59 30 54 Z" fill="#F5D061" />
+        <line x1="36" y1="58" x2="36" y2="82" stroke="#B45309" stroke-width="3" />
+        <line x1="27" y1="82" x2="45" y2="82" stroke="#B45309" stroke-width="3" stroke-linecap="round" />
+      </g>
+      <g transform="rotate(16 64 52)">
+        <path d="M54 24 H74 L70 54 C69 60 59 60 58 54 Z" fill="#FEF3C7" stroke="#B45309" stroke-width="2.5" />
+        <path d="M56 36 H72 L70 54 C69 59 59 59 58 54 Z" fill="#F5D061" />
+        <line x1="64" y1="58" x2="64" y2="82" stroke="#B45309" stroke-width="3" />
+        <line x1="55" y1="82" x2="73" y2="82" stroke="#B45309" stroke-width="3" stroke-linecap="round" />
+      </g>
+      <path d="M50 8 L50 18 M42 13 L46 19 M58 13 L54 19" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" />
+    </svg>`,
+  },
+  {
+    id: 'nye-2027-badge',
+    name: '2027 Gold Badge',
+    category: 'Holiday',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <rect x="8" y="26" width="84" height="48" rx="12" fill="#0C0F1A" stroke="#D4AF37" stroke-width="3.5" />
+      <rect x="14" y="32" width="72" height="36" rx="8" fill="none" stroke="#F5D061" stroke-width="1.2" opacity="0.7" />
+      <text x="50" y="57" text-anchor="middle" font-family="'Fredoka', sans-serif" font-size="22" font-weight="700" letter-spacing="2" fill="#F5D061">2027</text>
+      <circle cx="20" cy="20" r="3" fill="#F5D061" />
+      <circle cx="80" cy="80" r="3" fill="#F5D061" />
+    </svg>`,
+  },
+
   // --- CUTE ---
   {
     id: 'cute-ribbon',

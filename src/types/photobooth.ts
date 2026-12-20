@@ -78,13 +78,24 @@ export type TemplateTheme =
   | 'minimal'
   | 'retro90'
   | 'doodles'
+  | 'holiday-pine'
+  | 'holiday-crimson'
+  | 'holiday-frost'
+  | 'holiday-candycane'
+  | 'nye-midnight'
+  | 'nye-champagne'
   | 'custom';
+
+export type TemplateCategory = 'classic' | 'holiday';
+export type TemplateSeasonTag = 'Christmas' | 'Winter' | 'New Year';
 
 export interface TemplateConfig {
   id: string;
   name: string;
   description: string;
   theme: TemplateTheme;
+  category?: TemplateCategory;
+  seasonTag?: TemplateSeasonTag;
   backgroundColor: string;
   borderColor: string;
   textColor: string;

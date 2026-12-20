@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { generateTemplateOverlaySvg } from '../templateGenerator';
+import { LAYOUT_LIST } from '../../data/layouts';
+import { TEMPLATES } from '../../data/templates';
+import { VECTOR_STICKERS } from '../../data/stickers';
 import type { LayoutConfig, TemplateConfig } from '../../types/photobooth';
 
 describe('generateTemplateOverlaySvg', () => {
@@ -67,5 +70,30 @@ describe('generateTemplateOverlaySvg', () => {
     const decoded = decodeURIComponent(dataUrl.replace('data:image/svg+xml;utf8,', ''));
     expect(decoded).toContain('&gt; 24A');
     expect(decoded).toContain('25 &gt;&gt;');
+  });
+
+  it('generates valid SVG overlays for all 6 holiday frames across all 4 layouts', () => {
+    const holidayTemplates = TEMPLATES.filter(t => t.category === 'holiday');
+    expect(holidayTemplates).toHaveLength(6);
+
+    for (const template of holidayTemplates) {
+      for (const layout of LAYOUT_LIST) {
+        const dataUrl = generateTemplateOverlaySvg(layout, template);
+        expect(dataUrl.startsWith('data:image/svg+xml;utf8,')).toBe(true);
+        const decoded = decodeURIComponent(dataUrl.replace('data:image/svg+xml;utf8,', ''));
+        expect(decoded).toContain(`viewBox="0 0 ${layout.width} ${layout.height}"`);
+        expect(decoded).toContain(`id="${template.theme}"`);
+        expect(decoded).toContain('kiwalibooth');
+      }
+    }
+  });
+
+  it('provides 8 valid Holiday vector SVG stickers', () => {
+    const holidayStickers = VECTOR_STICKERS.filter(s => s.category === 'Holiday');
+    expect(holidayStickers).toHaveLength(8);
+    for (const sticker of holidayStickers) {
+      expect(sticker.dataUrl.startsWith('data:image/svg+xml;utf8,')).toBe(true);
+      expect(sticker.svg).toContain('viewBox="0 0 100 100"');
+    }
   });
 });

@@ -128,6 +128,82 @@ export const TEMPLATES: TemplateConfig[] = [
   },
 
   // ─────────────────────────────────────────────
+  // HOLIDAY EDITION (CHRISTMAS & NEW YEAR)
+  // ─────────────────────────────────────────────
+  {
+    id: 'holiday-pine',
+    name: 'Nordic Pine',
+    description: 'Warm linen paper with draped evergreen garland, glowing fairy lights, and a crimson wax seal',
+    theme: 'holiday-pine',
+    category: 'holiday',
+    seasonTag: 'Christmas',
+    backgroundColor: '#FBF8F3',
+    borderColor: '#1B4332',
+    textColor: '#1B4332',
+    accentColor: '#B91C1C',
+  },
+  {
+    id: 'holiday-crimson',
+    name: 'Crimson Holiday',
+    description: 'Luxury tartan gift-wrap stock with satin gold ribbon bow, hanging ornaments, and cream photo mats',
+    theme: 'holiday-crimson',
+    category: 'holiday',
+    seasonTag: 'Christmas',
+    backgroundColor: '#7F1D1D',
+    borderColor: '#D4AF37',
+    textColor: '#FEF3C7',
+    accentColor: '#F5D061',
+  },
+  {
+    id: 'holiday-frost',
+    name: 'Frosted Snowfall',
+    description: 'Winter-sky snowglobe print with sculpted icicle lace, crystal snowflakes, and snowy pine silhouettes',
+    theme: 'holiday-frost',
+    category: 'holiday',
+    seasonTag: 'Winter',
+    backgroundColor: '#F0F7FF',
+    borderColor: '#93C5FD',
+    textColor: '#1E3A5F',
+    accentColor: '#3B82F6',
+  },
+  {
+    id: 'holiday-candycane',
+    name: 'Candy Cane Vintage',
+    description: '1950s North Pole postcard with peppermint-stripe trim, retro red photo corners, and DEC 25 postmark',
+    theme: 'holiday-candycane',
+    category: 'holiday',
+    seasonTag: 'Christmas',
+    backgroundColor: '#FFFDF7',
+    borderColor: '#DC2626',
+    textColor: '#7F1D1D',
+    accentColor: '#DC2626',
+  },
+  {
+    id: 'nye-midnight',
+    name: 'Midnight 2027',
+    description: 'Art Deco Gatsby midnight sky with golden sunburst rays, metallic fireworks, and a 2027 marquee crest',
+    theme: 'nye-midnight',
+    category: 'holiday',
+    seasonTag: 'New Year',
+    backgroundColor: '#0C0F1A',
+    borderColor: '#D4AF37',
+    textColor: '#F8FAFC',
+    accentColor: '#F5D061',
+  },
+  {
+    id: 'nye-champagne',
+    name: 'Champagne Toast',
+    description: 'Warm pearl-champagne stock with rising bubbles, gold & rose-gold streamers, and clinking flutes',
+    theme: 'nye-champagne',
+    category: 'holiday',
+    seasonTag: 'New Year',
+    backgroundColor: '#FAF5EB',
+    borderColor: '#C8A252',
+    textColor: '#3B2F2F',
+    accentColor: '#B4842C',
+  },
+
+  // ─────────────────────────────────────────────
   // CUSTOM
   // ─────────────────────────────────────────────
   {

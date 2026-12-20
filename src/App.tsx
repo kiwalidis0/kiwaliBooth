@@ -12,6 +12,7 @@ import { DownloadScreen } from './components/DownloadScreen';
 import { PrivacyModal } from './components/PrivacyModal';
 import { SessionRestoreBanner } from './components/SessionRestoreBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { HolidaySnowfall } from './components/HolidaySnowfall';
 
 interface MainContentProps {
   onOpenPrivacy: () => void;
@@ -34,14 +35,21 @@ const MainContent: React.FC<MainContentProps> = ({ onOpenPrivacy }) => {
 };
 
 const AppLayout: React.FC = () => {
-  const { step, captureOrientation } = useBooth();
+  const { step, captureOrientation, isHolidayMode } = useBooth();
   const [isPrivacyOpen, setIsPrivacyOpen] = useState<boolean>(false);
 
   // Auto-hide the navbar when in landscape capture mode
   const hideNavbar = step === 'capture' && captureOrientation === 'landscape';
 
   return (
-    <div className="min-h-screen flex flex-col bg-white dark:bg-[#0F0F12] text-black dark:text-white font-sans antialiased selection:bg-theme-soft selection:text-theme-primary transition-colors duration-200">
+    <div
+      className={`min-h-screen flex flex-col font-sans antialiased selection:bg-theme-soft selection:text-theme-primary transition-colors duration-200 ${
+        isHolidayMode
+          ? 'bg-[#FCFBF7] dark:bg-[#0B1210] text-[#141714] dark:text-slate-50'
+          : 'bg-white dark:bg-[#0F0F12] text-black dark:text-white'
+      }`}
+    >
+      <HolidaySnowfall />
       {!hideNavbar && <Navbar />}
       <MainContent onOpenPrivacy={() => setIsPrivacyOpen(true)} />
 

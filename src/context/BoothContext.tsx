@@ -21,6 +21,7 @@ import { TEMPLATES, DEFAULT_CUSTOM_THEME } from '../data/templates';
 import { setSoundMuted } from '../utils/audio';
 import { saveSessionToDb, loadSessionFromDb, clearSessionFromDb } from '../utils/sessionStorageDb';
 import { getFormattedDate } from '../utils/date';
+import { isHolidaySeason } from '../utils/season';
 import { sanitizeTheme } from '../utils/validators';
 import { BoothContext } from './boothContextValue';
 
@@ -78,6 +79,29 @@ const THEME_PALETTES: Record<
   },
 };
 
+const HOLIDAY_PALETTES = {
+  light: {
+    primary: '#B91C1C',
+    hover: '#991B1B',
+    soft: '#FEF2F2',
+    border: 'rgba(185, 28, 28, 0.35)',
+    rgb: '185 28 28',
+    softRgb: '254 242 242',
+    pine: '#1B4332',
+    gold: '#B45309',
+  },
+  dark: {
+    primary: '#E11D48',
+    hover: '#BE123C',
+    soft: '#2D1418',
+    border: 'rgba(225, 29, 72, 0.42)',
+    rgb: '225 29 72',
+    softRgb: '45 20 24',
+    pine: '#34D399',
+    gold: '#F59E0B',
+  },
+};
+
 const DEFAULT_PHOTO_ASSIGNMENTS: LayoutPhotoAssignments = {
   single: [0],
   double: [0, 1],
@@ -95,9 +119,9 @@ const createDefaultDateStamp = (): DateStampConfig => ({
   color: '#111116',
   format: 'YYYY.MM.DD',
   customText: '',
-  fontSize: 20,
-  stampFontSize: 22,
-  dateFontSize: 13,
+  fontSize: 26,
+  stampFontSize: 26,
+  dateFontSize: 16,
 });
 
 export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -182,6 +206,25 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return false; // Default: Light mode
   });
 
+  const [isHolidayMode, setIsHolidayModeState] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('kb_holiday_mode');
+      if (saved !== null) return saved === 'true';
+    } catch {
+      // ignore storage errors
+    }
+    return isHolidaySeason();
+  });
+
+  const setIsHolidayMode = useCallback((enabled: boolean) => {
+    setIsHolidayModeState(enabled);
+    try {
+      localStorage.setItem('kb_holiday_mode', String(enabled));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   const [fontSize, setFontSize] = useState<AppFontSize>(() => {
     try {
       const saved = localStorage.getItem('kb_fontsize');
@@ -253,22 +296,38 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [isMuted]);
 
-  // Sync colorTheme with CSS variables & persist
+  // Sync colorTheme & Holiday Mode with CSS variables & persist
   useEffect(() => {
     const root = document.documentElement;
-    const palette = THEME_PALETTES[colorTheme] || THEME_PALETTES.pink;
-    root.style.setProperty('--theme-primary', palette.primary);
-    root.style.setProperty('--theme-primary-hover', palette.hover);
-    root.style.setProperty('--theme-primary-soft', palette.soft);
-    root.style.setProperty('--theme-primary-border', palette.border);
-    root.style.setProperty('--theme-primary-rgb', palette.rgb);
-    root.style.setProperty('--theme-soft-rgb', palette.softRgb);
+    if (isHolidayMode) {
+      const holiday = isDarkMode ? HOLIDAY_PALETTES.dark : HOLIDAY_PALETTES.light;
+      root.classList.add('holiday-mode');
+      root.style.setProperty('--theme-primary', holiday.primary);
+      root.style.setProperty('--theme-primary-hover', holiday.hover);
+      root.style.setProperty('--theme-primary-soft', holiday.soft);
+      root.style.setProperty('--theme-primary-border', holiday.border);
+      root.style.setProperty('--theme-primary-rgb', holiday.rgb);
+      root.style.setProperty('--theme-soft-rgb', holiday.softRgb);
+      root.style.setProperty('--holiday-pine', holiday.pine);
+      root.style.setProperty('--holiday-gold', holiday.gold);
+    } else {
+      const palette = THEME_PALETTES[colorTheme] || THEME_PALETTES.pink;
+      root.classList.remove('holiday-mode');
+      root.style.setProperty('--theme-primary', palette.primary);
+      root.style.setProperty('--theme-primary-hover', palette.hover);
+      root.style.setProperty('--theme-primary-soft', palette.soft);
+      root.style.setProperty('--theme-primary-border', palette.border);
+      root.style.setProperty('--theme-primary-rgb', palette.rgb);
+      root.style.setProperty('--theme-soft-rgb', palette.softRgb);
+      root.style.removeProperty('--holiday-pine');
+      root.style.removeProperty('--holiday-gold');
+    }
     try {
       localStorage.setItem('kb_theme', colorTheme);
     } catch {
       // ignore storage errors
     }
-  }, [colorTheme]);
+  }, [colorTheme, isHolidayMode, isDarkMode]);
 
   // Sync Dark Mode class, colorScheme & persist
   useEffect(() => {
@@ -542,6 +601,8 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         isDarkMode,
         setIsDarkMode,
         toggleDarkMode,
+        isHolidayMode,
+        setIsHolidayMode,
         fontSize,
         setFontSize,
         resetBooth,

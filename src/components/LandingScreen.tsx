@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
 import {
@@ -9,12 +9,15 @@ import {
   Sliders,
   Info,
   RotateCw,
-  Download
+  Download,
 } from 'lucide-react';
 import { useBooth } from '../context/useBooth';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { OnlineUsersBadge } from './OnlineUsersBadge';
 import { MOCK_SELFIE_LIST } from '../utils/mockPhotos';
+import { LAYOUTS } from '../data/layouts';
+import { TEMPLATES } from '../data/templates';
+import { generateTemplateOverlaySvg } from '../utils/templateGenerator';
 import type { LayoutId } from '../types/photobooth';
 
 gsap.registerPlugin(useGSAP);
@@ -62,8 +65,15 @@ const STRIP_CARDS: StripPreviewData[] = [
   },
 ];
 
+const HOLIDAY_SHOWCASE_IDS: Record<LayoutId, string> = {
+  classic4: 'holiday-cat',
+  triple: 'holiday-pine',
+  double: 'nye-midnight',
+  single: 'holiday-capybara',
+};
+
 export const LandingScreen: React.FC<LandingScreenProps> = ({ onOpenPrivacy }) => {
-  const { setStep, setSelectedLayoutId } = useBooth();
+  const { setStep, setSelectedLayoutId, setSelectedTemplateId, isHolidayMode } = useBooth();
   const { canInstall, promptInstall } = usePWAInstall();
   const containerRef = useRef<HTMLDivElement>(null);
   const deckRef = useRef<HTMLDivElement>(null);
@@ -71,8 +81,39 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onOpenPrivacy }) =
   const [topIndex, setTopIndex] = useState<number>(0);
   const [isAnimating, setIsAnimating] = useState<boolean>(false);
 
+  // Precompute holiday artwork previews for the 3D strip deck when Holiday Mode is active
+  const holidayDeckOverlays = useMemo(() => {
+    if (!isHolidayMode) return null;
+    const map: Partial<Record<LayoutId, { overlayUrl: string; bg: string; textColor: string; tmplId: string; tmplName: string }>> = {};
+    for (const card of STRIP_CARDS) {
+      const tmplId = HOLIDAY_SHOWCASE_IDS[card.id];
+      const tmpl = TEMPLATES.find(t => t.id === tmplId);
+      const layoutCfg = LAYOUTS[card.id];
+      if (tmpl && layoutCfg) {
+        map[card.id] = {
+          overlayUrl: generateTemplateOverlaySvg(layoutCfg, tmpl),
+          bg: tmpl.backgroundColor,
+          textColor: tmpl.textColor,
+          tmplId: tmpl.id,
+          tmplName: tmpl.name,
+        };
+      }
+    }
+    return map;
+  }, [isHolidayMode]);
+
   const handleNextCard = () => {
     if (isAnimating) return;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion) {
+      setTopIndex(prev => (prev + 1) % STRIP_CARDS.length);
+      return;
+    }
+
     setIsAnimating(true);
 
     const activeEl = deckRef.current?.querySelector(
@@ -80,19 +121,17 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onOpenPrivacy }) =
     );
 
     if (activeEl) {
-      // Enhanced 3D tactile fling animation
       gsap.to(activeEl, {
-        x: 180,           // Throw it slightly further horizontally
-        y: -50,           // Lift it up
-        rotation: 25,     // More dynamic 2D spin
-        rotationY: -45,   // 3D flip effect showing the "back" of the card
-        scale: 1.05,      // Slight pop-up effect as it's lifted
+        x: 180,
+        y: -50,
+        rotation: 25,
+        rotationY: -45,
+        scale: 1.05,
         opacity: 0,
         duration: 0.45,
-        ease: 'back.in(1.2)', // Pulls back slightly before throwing
+        ease: 'back.in(1.2)',
         onComplete: () => {
           setTopIndex(prev => (prev + 1) % STRIP_CARDS.length);
-          // Reset all properties so it slides cleanly to the back of the stack
           gsap.set(activeEl, { x: 0, y: 0, rotation: 0, rotationY: 0, scale: 1, opacity: 1 });
           setIsAnimating(false);
         },
@@ -107,6 +146,10 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onOpenPrivacy }) =
 
   const handleStartWithLayout = (layoutId: LayoutId) => {
     setSelectedLayoutId(layoutId);
+    const holidayCard = holidayDeckOverlays?.[layoutId];
+    if (holidayCard) {
+      setSelectedTemplateId(holidayCard.tmplId);
+    }
     setStep('layout');
   };
 
@@ -205,42 +248,86 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onOpenPrivacy }) =
                   pointerEvents: isTop ? 'auto' : 'none',
                 }}
               >
-                {/* Actual Strip */}
-                <div
-                  className="relative w-full max-h-full bg-white dark:bg-stone-900 rounded-2xl p-2.5 sm:p-3 border border-stone-200 dark:border-stone-700 transition-all duration-300 flex flex-col justify-between overflow-hidden"
-                  style={{
-                    aspectRatio: strip.aspectRatio,
-                    // Subtle hover lift on the actual card content
-                    transform: isTop && !isAnimating ? 'translateY(-2px)' : 'none',
-                  }}
-                >
-                  {/* Strip Cutout Photos */}
-                  <div className="flex-1 flex flex-col gap-1.5 min-h-0 justify-center">
-                    {strip.mockIndices.map((mockIdx, i) => (
+                {/* Actual Strip (showcases Holiday Edition frames automatically when Holiday Mode is active) */}
+                {(() => {
+                  const holidayPreview = holidayDeckOverlays?.[strip.id];
+                  const layoutCfg = LAYOUTS[strip.id];
+                  if (holidayPreview && layoutCfg) {
+                    return (
                       <div
-                        key={i}
-                        className="flex-1 min-h-0 w-full rounded-lg overflow-hidden bg-stone-100 dark:bg-stone-800 border border-stone-100 dark:border-stone-800"
+                        className="relative w-full max-h-full rounded-2xl border border-stone-200 dark:border-stone-700 shadow-lg transition-all duration-300 overflow-hidden"
+                        style={{
+                          aspectRatio: `${layoutCfg.width} / ${layoutCfg.height}`,
+                          backgroundColor: holidayPreview.bg,
+                          transform: isTop && !isAnimating ? 'translateY(-2px)' : 'none',
+                        }}
                       >
+                        {layoutCfg.slots.map((slot, i) => (
+                          <div
+                            key={slot.id}
+                            className="absolute overflow-hidden bg-stone-100"
+                            style={{
+                              left: `${(slot.x / layoutCfg.width) * 100}%`,
+                              top: `${(slot.y / layoutCfg.height) * 100}%`,
+                              width: `${(slot.width / layoutCfg.width) * 100}%`,
+                              height: `${(slot.height / layoutCfg.height) * 100}%`,
+                              borderRadius: `${(slot.borderRadius / layoutCfg.width) * 100}%`,
+                            }}
+                          >
+                            <img
+                              src={MOCK_SELFIE_LIST[strip.mockIndices[i % strip.mockIndices.length]]}
+                              alt={`${strip.name} pose ${i + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        ))}
                         <img
-                          src={MOCK_SELFIE_LIST[mockIdx]}
-                          alt={`${strip.name} pose ${i + 1}`}
-                          className="w-full h-full object-cover"
+                          src={holidayPreview.overlayUrl}
+                          alt=""
+                          aria-hidden="true"
+                          className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
                         />
                       </div>
-                    ))}
-                  </div>
+                    );
+                  }
 
-                  {/* Strip Footer */}
-                  <div className="mt-2 pt-2 border-t border-stone-100 dark:border-stone-800 text-center flex-shrink-0">
-                    <div className="font-fredoka font-semibold text-xs text-stone-900 dark:text-white">
-                      {strip.name}
-                    </div>
+                  return (
+                    <div
+                      className="relative w-full max-h-full bg-white dark:bg-stone-900 rounded-2xl p-2.5 sm:p-3 border border-stone-200 dark:border-stone-700 transition-all duration-300 flex flex-col justify-between overflow-hidden"
+                      style={{
+                        aspectRatio: strip.aspectRatio,
+                        transform: isTop && !isAnimating ? 'translateY(-2px)' : 'none',
+                      }}
+                    >
+                      {/* Strip Cutout Photos */}
+                      <div className="flex-1 flex flex-col gap-1.5 min-h-0 justify-center">
+                        {strip.mockIndices.map((mockIdx, i) => (
+                          <div
+                            key={i}
+                            className="flex-1 min-h-0 w-full rounded-lg overflow-hidden bg-stone-100 dark:bg-stone-800 border border-stone-100 dark:border-stone-800"
+                          >
+                            <img
+                              src={MOCK_SELFIE_LIST[mockIdx]}
+                              alt={`${strip.name} pose ${i + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        ))}
+                      </div>
 
-                    <div className="font-sans font-medium text-[9px] text-stone-400">
-                      {strip.subtitle}
+                      {/* Strip Footer */}
+                      <div className="mt-2 pt-2 border-t border-stone-100 dark:border-stone-800 text-center flex-shrink-0">
+                        <div className="font-fredoka font-semibold text-xs text-stone-900 dark:text-white">
+                          {strip.name}
+                        </div>
+
+                        <div className="font-sans font-medium text-[9px] text-stone-400">
+                          {strip.subtitle}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
+                  );
+                })()}
               </div>
             );
           })}
@@ -269,7 +356,12 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onOpenPrivacy }) =
           onClick={() => handleStartWithLayout(currentStrip.id)}
           className="text-xs text-kiwali-coral font-medium hover:underline cursor-pointer flex items-center gap-1"
         >
-          <span>Use {currentStrip.name}</span>
+          <span>
+            Use {currentStrip.name}
+            {holidayDeckOverlays?.[currentStrip.id]
+              ? ` · ${holidayDeckOverlays[currentStrip.id]?.tmplName}`
+              : ''}
+          </span>
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
@@ -326,12 +418,12 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onOpenPrivacy }) =
               </h3>
 
               <p className="text-xs text-black dark:text-stone-300 leading-relaxed font-sans">
-                Choose single polaroids, double cutouts, triple stories, or 4-cut classic photostrips. Or upload your custom Canva transparent PNG frame.
+                Choose single polaroids, double cutouts, triple stories, or 4-cut classic photostrips—plus 21+ themes or your own custom transparent Canva PNG frame.
               </p>
             </div>
 
             <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 text-[11px] text-stone-600 dark:text-stone-400">
-              High-resolution export with exact cropped dimensions | Canva feature currently in beta, coming soon
+              High-res PNG/JPG, 9:16 Story cards &amp; 4×6" 2-up print sheets
             </div>
           </div>
 

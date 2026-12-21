@@ -39,14 +39,13 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
     <div
       className="
         fixed inset-0 z-[100]
-        flex items-center justify-center
-        p-4 sm:p-6
-        bg-black/40 dark:bg-black/60
+        flex items-end sm:items-center justify-center
+        p-0 sm:p-6
+        bg-black/45 dark:bg-black/65
         backdrop-blur-md
         animate-in fade-in duration-200
       "
       onClick={onClose}
-      aria-hidden="true"
     >
       <div
         role="dialog"
@@ -55,15 +54,16 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
         aria-describedby="modal-description"
         className="
           relative w-full max-w-lg
-          max-h-[calc(100vh-2rem)]
+          max-h-[90dvh] sm:max-h-[calc(100vh-2rem)]
           flex flex-col
           overflow-hidden
-          rounded-2xl
+          rounded-t-3xl sm:rounded-2xl
           bg-white dark:bg-stone-900
-          border border-stone-200/80 dark:border-stone-800
+          border-t sm:border border-stone-200/80 dark:border-stone-800
           shadow-2xl shadow-black/10 dark:shadow-black/40
-          animate-in zoom-in-95 duration-200
+          animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200
         "
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -107,8 +107,8 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
             onClick={onClose}
             aria-label="Close privacy modal"
             className="
-              w-8 h-8
-              rounded-lg
+              w-10 h-10 sm:w-8 sm:h-8
+              rounded-full sm:rounded-lg
               shrink-0
               border border-stone-200 dark:border-stone-700
               bg-white dark:bg-stone-900
@@ -249,7 +249,7 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
               </h4>
 
               <p>
-                The home page can show how many people are using Kiwalibooth right now. This only works if you choose to turn it on, and it is off until you do. If you turn it on, your device connects to public servers and to other visitors who also turned it on. Because that is how the internet works, those servers and other visitors may be able to see your internet address (IP address), like any website you visit. Your photos, name and other details are never shared, and we do not keep any record of who connected. You can turn it off at any time from the home page, and it disconnects right away. The app works the same whether it is on or off.
+                The home page can show how many people are using Kiwalibooth right now. This only works if you choose to turn it on, and it is off until you do. Similarly, the optional "Send to Phone" QR transfer uses an ephemeral peer-to-peer WebRTC link only while the QR dialog is open so your device can send your photostrip directly to your phone without uploading it to any server. Because peer-to-peer signaling uses public WebRTC relays, those relays can see your IP address while active, just like any website you visit. Your photos are never stored on any server.
               </p>
             </div>
           </div>

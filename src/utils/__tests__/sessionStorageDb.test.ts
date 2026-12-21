@@ -1,5 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { loadSessionFromDb, clearSessionFromDb, SESSION_MAX_AGE_MS } from '../sessionStorageDb';
+import {
+  loadSessionFromDb,
+  clearSessionFromDb,
+  savePhotosToDb,
+  saveSessionMetaToDb,
+  SESSION_MAX_AGE_MS,
+} from '../sessionStorageDb';
 import type { SavedBoothSession } from '../../types/photobooth';
 
 describe('sessionStorageDb fallback', () => {
@@ -99,5 +105,42 @@ describe('sessionStorageDb fallback', () => {
     mockStore[SESSION_KEY] = JSON.stringify(validSession);
     await clearSessionFromDb();
     expect(mockStore[SESSION_KEY]).toBeUndefined();
+  });
+
+  it('saves and loads split photos + lightweight metadata independently', async () => {
+    const { photos, ...meta } = validSession;
+    await savePhotosToDb(photos);
+    await saveSessionMetaToDb(meta);
+
+    expect(mockStore['latest_photos']).toBeDefined();
+    expect(mockStore['latest_meta']).toBeDefined();
+
+    // Update metadata only (simulating sticker drag) without touching latest_photos
+    const originalPhotosJson = mockStore['latest_photos'];
+    await saveSessionMetaToDb({
+      ...meta,
+      selectedTemplateId: 'holiday-pine',
+      timestamp: Date.now(),
+    });
+    expect(mockStore['latest_photos']).toBe(originalPhotosJson);
+
+    const loaded = await loadSessionFromDb();
+    expect(loaded).not.toBeNull();
+    expect(loaded?.selectedTemplateId).toBe('holiday-pine');
+    expect(loaded?.photos).toHaveLength(1);
+  });
+
+  it('purges split records when metadata is expired', async () => {
+    const { photos, ...meta } = validSession;
+    await savePhotosToDb(photos);
+    await saveSessionMetaToDb({
+      ...meta,
+      timestamp: Date.now() - (SESSION_MAX_AGE_MS + 5000),
+    });
+
+    const loaded = await loadSessionFromDb();
+    expect(loaded).toBeNull();
+    expect(mockStore['latest_meta']).toBeUndefined();
+    expect(mockStore['latest_photos']).toBeUndefined();
   });
 });

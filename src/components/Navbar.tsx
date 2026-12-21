@@ -75,7 +75,7 @@ export const Navbar: React.FC = () => {
     if (step === 'layout') {
       handleLogoClick();
     } else if (step === 'review') {
-      handleStepClick('layout');
+      setStep('capture');
     } else if (step === 'editor') {
       setStep('review');
     } else if (step === 'download') {
@@ -190,7 +190,7 @@ export const Navbar: React.FC = () => {
         {step !== 'landing' && (
           <div className="h-[2px] bg-stone-100 dark:bg-stone-800 overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-theme-primary to-pink-400 transition-all duration-700 ease-out"
+              className="h-full bg-theme-primary transition-all duration-700 ease-out"
               style={{ width: `${progressPercent}%` }}
             />
           </div>

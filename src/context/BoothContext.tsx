@@ -15,11 +15,17 @@ import type {
   TemplateConfig,
   PhotoAdjustments,
   SavedBoothSession,
+  SavedSessionMeta,
 } from '../types/photobooth';
 import { LAYOUTS } from '../data/layouts';
 import { TEMPLATES, DEFAULT_CUSTOM_THEME } from '../data/templates';
 import { setSoundMuted } from '../utils/audio';
-import { saveSessionToDb, loadSessionFromDb, clearSessionFromDb } from '../utils/sessionStorageDb';
+import {
+  savePhotosToDb,
+  saveSessionMetaToDb,
+  loadSessionFromDb,
+  clearSessionFromDb,
+} from '../utils/sessionStorageDb';
 import { getFormattedDate } from '../utils/date';
 import { isHolidaySeason } from '../utils/season';
 import { sanitizeTheme } from '../utils/validators';
@@ -131,6 +137,7 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [cameraFacingMode, setCameraFacingMode] = useState<CameraFacingMode>('user');
   const [captureOrientation, setCaptureOrientation] = useState<CaptureOrientation>('portrait');
   const [selectedTemplateId, setSelectedTemplateIdState] = useState<string>('classic-white');
+  const [customOverlayUrl, setCustomOverlayUrl] = useState<string | null>(null);
   const [customTheme, setCustomThemeState] = useState<TemplateConfig>(() => {
     try {
       const saved = localStorage.getItem('kb_custom_theme');
@@ -148,28 +155,29 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [layoutPhotoAssignments, setLayoutPhotoAssignments] = useState<LayoutPhotoAssignments>(DEFAULT_PHOTO_ASSIGNMENTS);
 
   const selectedLayoutId = selectedLayoutIds[0] || activeStudioLayoutId || 'classic4';
-  const setSelectedLayoutId = (id: LayoutId) => {
+
+  const setSelectedLayoutId = useCallback((id: LayoutId) => {
     setSelectedLayoutIds([id]);
     setActiveStudioLayoutId(id);
-  };
+  }, []);
 
-  const toggleLayoutId = (id: LayoutId) => {
-    const exists = selectedLayoutIds.includes(id);
-    const updated = exists
-      ? selectedLayoutIds.filter(item => item !== id)
-      : [...selectedLayoutIds, id];
-    setSelectedLayoutIds(updated);
-    if (updated.length > 0 && !updated.includes(activeStudioLayoutId)) {
-      setActiveStudioLayoutId(updated[0]);
-    }
-  };
+  const toggleLayoutId = useCallback((id: LayoutId) => {
+    setSelectedLayoutIds(prev => {
+      const exists = prev.includes(id);
+      const updated = exists ? prev.filter(item => item !== id) : [...prev, id];
+      if (updated.length > 0) {
+        setActiveStudioLayoutId(current => (updated.includes(current) ? current : updated[0]));
+      }
+      return updated;
+    });
+  }, []);
 
   const totalRequiredShots = useMemo(() => {
     if (selectedLayoutIds.length === 0) return 0;
     return Math.max(...selectedLayoutIds.map(id => LAYOUTS[id]?.shotsCount || 1));
   }, [selectedLayoutIds]);
 
-  const assignPhotoToSlot = (layoutId: LayoutId, slotIndex: number, photoIndex: number) => {
+  const assignPhotoToSlot = useCallback((layoutId: LayoutId, slotIndex: number, photoIndex: number) => {
     setLayoutPhotoAssignments(prev => {
       const current = prev[layoutId] ? [...prev[layoutId]] : [0];
       current[slotIndex] = photoIndex;
@@ -178,12 +186,12 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         [layoutId]: current,
       };
     });
-  };
+  }, []);
 
-  const setFinalImageForLayout = (layoutId: LayoutId, url: string) => {
+  const setFinalImageForLayout = useCallback((layoutId: LayoutId, url: string) => {
     setFinalImages(prev => ({ ...prev, [layoutId]: url }));
     setFinalImage(url);
-  };
+  }, []);
 
   // Global Preferences with safe localStorage hydration
   const [colorTheme, setColorTheme] = useState<ColorTheme>(() => {
@@ -203,7 +211,7 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } catch {
       // ignore storage errors
     }
-    return false; // Default: Light mode
+    return false;
   });
 
   const [isHolidayMode, setIsHolidayModeState] = useState<boolean>(() => {
@@ -242,11 +250,10 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } catch {
       // ignore storage errors
     }
-    return false; // Default: Sound on
+    return false;
   });
 
   const [dateStamp, setDateStamp] = useState<DateStampConfig>(createDefaultDateStamp);
-
   const [stickers, setStickers] = useState<StickerItem[]>([]);
   const [savedSession, setSavedSession] = useState<SavedBoothSession | null>(null);
 
@@ -263,14 +270,22 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
   }, []);
 
-  // Debounced auto-save session whenever active photos or customizations change
+  // Split Auto-Save Part 1 (P-1): Only persist photos payload when photos actually change
   useEffect(() => {
     if (photos.length === 0 || step === 'landing') return;
-
     const timeout = setTimeout(() => {
-      const session: SavedBoothSession = {
+      savePhotosToDb(photos).catch(() => {});
+    }, 450);
+    return () => clearTimeout(timeout);
+  }, [photos, step]);
+
+  // Split Auto-Save Part 2 (P-1): Lightweight metadata write on Studio / navigation edits
+  const hasPhotos = photos.length > 0;
+  useEffect(() => {
+    if (!hasPhotos || step === 'landing') return;
+    const timeout = setTimeout(() => {
+      const meta: SavedSessionMeta = {
         step,
-        photos,
         selectedLayoutIds,
         activeStudioLayoutId,
         selectedTemplateId,
@@ -278,13 +293,25 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         stickers,
         layoutPhotoAssignments,
         captureOrientation,
+        customOverlayUrl,
         timestamp: Date.now(),
       };
-      saveSessionToDb(session).catch(() => {});
-    }, 600);
+      saveSessionMetaToDb(meta).catch(() => {});
+    }, 450);
 
     return () => clearTimeout(timeout);
-  }, [step, photos, selectedLayoutIds, activeStudioLayoutId, selectedTemplateId, dateStamp, stickers, layoutPhotoAssignments, captureOrientation]);
+  }, [
+    hasPhotos,
+    step,
+    selectedLayoutIds,
+    activeStudioLayoutId,
+    selectedTemplateId,
+    dateStamp,
+    stickers,
+    layoutPhotoAssignments,
+    captureOrientation,
+    customOverlayUrl,
+  ]);
 
   // Keep audio module in sync & persist
   useEffect(() => {
@@ -296,7 +323,7 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [isMuted]);
 
-  // Sync colorTheme & Holiday Mode with CSS variables & persist
+  // Sync colorTheme, Holiday Mode, CSS variables, and mobile browser theme-color
   useEffect(() => {
     const root = document.documentElement;
     if (isHolidayMode) {
@@ -322,6 +349,24 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       root.style.removeProperty('--holiday-pine');
       root.style.removeProperty('--holiday-gold');
     }
+
+    // Keep mobile address bar & PWA status bar color synced with active theme surface
+    const surfaceColor = isHolidayMode
+      ? isDarkMode
+        ? '#0B1210'
+        : '#FCFBF7'
+      : isDarkMode
+      ? '#0F0F12'
+      : '#FFFFFF';
+    let dynamicMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"][data-dynamic="true"]');
+    if (!dynamicMeta) {
+      dynamicMeta = document.createElement('meta');
+      dynamicMeta.name = 'theme-color';
+      dynamicMeta.setAttribute('data-dynamic', 'true');
+      document.head.appendChild(dynamicMeta);
+    }
+    dynamicMeta.content = surfaceColor;
+
     try {
       localStorage.setItem('kb_theme', colorTheme);
     } catch {
@@ -386,61 +431,84 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return TEMPLATES.find(t => t.id === selectedTemplateId) || TEMPLATES[0];
   }, [selectedTemplateId, customTheme]);
 
-  const setSelectedTemplateId = (id: string) => {
-    setSelectedTemplateIdState(id);
-    const template = id === 'custom' ? customTheme : TEMPLATES.find(t => t.id === id);
-    if (template) {
-      setDateStamp(prev => ({
-        ...prev,
-        color: template.theme === 'noir' ? '#F8FAFC' : template.textColor,
-      }));
-    }
-  };
+  const setSelectedTemplateId = useCallback(
+    (id: string) => {
+      setSelectedTemplateIdState(id);
+      const template = id === 'custom' ? customTheme : TEMPLATES.find(t => t.id === id);
+      if (template) {
+        setDateStamp(prev => ({
+          ...prev,
+          color: template.theme === 'noir' ? '#F8FAFC' : template.textColor,
+        }));
+      }
+    },
+    [customTheme]
+  );
 
-  const toggleMute = () => {
+  const toggleMute = useCallback(() => {
     setIsMuted(prev => !prev);
-  };
+  }, []);
 
-  const toggleDarkMode = () => {
+  const toggleDarkMode = useCallback(() => {
     setIsDarkMode(prev => !prev);
-  };
+  }, []);
 
-  const updatePhoto = (slotIndex: number, updates: Partial<CapturedPhoto>) => {
+  const updatePhoto = useCallback((slotIndex: number, updates: Partial<CapturedPhoto>) => {
     setPhotos(prev =>
       prev.map(p => (p.slotIndex === slotIndex ? { ...p, ...updates } : p))
     );
-  };
+  }, []);
 
-  const setGlobalFilter = (filter: FilterType) => {
+  const setGlobalFilter = useCallback((filter: FilterType) => {
     setPhotos(prev => prev.map(p => ({ ...p, filter })));
-  };
+  }, []);
 
-  const addSticker = (emoji: string, x?: number, y?: number, imageUrl?: string) => {
-    const layout = LAYOUTS[selectedLayoutId];
-    const generatedId = typeof crypto !== 'undefined' && 'randomUUID' in crypto
-      ? `sticker-${crypto.randomUUID()}`
-      : `sticker-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    const newSticker: StickerItem = {
-      id: generatedId,
-      emoji,
-      imageUrl,
-      x: x !== undefined ? x : layout.width / 2 + (Math.random() * 80 - 40),
-      y: y !== undefined ? y : layout.height / 2 + (Math.random() * 80 - 40),
-      scale: 1,
-      rotation: 0,
-    };
-    setStickers(prev => [...prev, newSticker]);
-  };
+  const addSticker = useCallback(
+    (emoji: string, x?: number, y?: number, imageUrl?: string): string => {
+      const targetLayoutId = activeStudioLayoutId || selectedLayoutId;
+      const layout = LAYOUTS[targetLayoutId] || LAYOUTS.classic4;
+      const generatedId =
+        typeof crypto !== 'undefined' && 'randomUUID' in crypto
+          ? `sticker-${crypto.randomUUID()}`
+          : `sticker-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const newSticker: StickerItem = {
+        id: generatedId,
+        emoji,
+        imageUrl,
+        x: x !== undefined ? x : layout.width / 2 + (Math.random() * 80 - 40),
+        y: y !== undefined ? y : layout.height / 2 + (Math.random() * 80 - 40),
+        scale: 1,
+        rotation: 0,
+        flipX: false,
+      };
+      setStickers(prev => [...prev, newSticker]);
+      return generatedId;
+    },
+    [activeStudioLayoutId, selectedLayoutId]
+  );
 
-  const updateSticker = (id: string, updates: Partial<StickerItem>) => {
-    setStickers(prev =>
-      prev.map(s => (s.id === id ? { ...s, ...updates } : s))
-    );
-  };
+  const updateSticker = useCallback((id: string, updates: Partial<StickerItem>) => {
+    setStickers(prev => prev.map(s => (s.id === id ? { ...s, ...updates } : s)));
+  }, []);
 
-  const removeSticker = (id: string) => {
+  const removeSticker = useCallback((id: string) => {
     setStickers(prev => prev.filter(s => s.id !== id));
-  };
+  }, []);
+
+  const moveStickerLayer = useCallback((id: string, direction: 'front' | 'back') => {
+    setStickers(prev => {
+      const idx = prev.findIndex(s => s.id === id);
+      if (idx === -1) return prev;
+      const copy = [...prev];
+      const [item] = copy.splice(idx, 1);
+      if (direction === 'front') {
+        copy.push(item);
+      } else {
+        copy.unshift(item);
+      }
+      return copy;
+    });
+  }, []);
 
   const restoreSession = useCallback(() => {
     if (!savedSession) return;
@@ -456,7 +524,11 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (savedSession.captureOrientation) {
       setCaptureOrientation(savedSession.captureOrientation);
     }
-    setStep(savedSession.step || 'review');
+    setCustomOverlayUrl(savedSession.customOverlayUrl ?? null);
+    // Avoid restoring to 'download' directly because exported PNGs are not cached in IndexedDB
+    const safeStep: BoothStep =
+      savedSession.step === 'download' ? 'editor' : savedSession.step || 'review';
+    setStep(safeStep);
     setSavedSession(null);
   }, [savedSession]);
 
@@ -490,23 +562,26 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       if (!sourcePhoto || !targetPhoto) return prev;
 
-      return prev.map(p => {
-        if (p.slotIndex === fromIndex) {
-          return { ...p, slotIndex: toIndex };
-        }
-        if (p.slotIndex === toIndex) {
-          return { ...p, slotIndex: fromIndex };
-        }
-        return p;
-      }).sort((a, b) => a.slotIndex - b.slotIndex);
+      return prev
+        .map(p => {
+          if (p.slotIndex === fromIndex) {
+            return { ...p, slotIndex: toIndex };
+          }
+          if (p.slotIndex === toIndex) {
+            return { ...p, slotIndex: fromIndex };
+          }
+          return p;
+        })
+        .sort((a, b) => a.slotIndex - b.slotIndex);
     });
   }, []);
 
-  const resetBooth = () => {
+  const resetBooth = useCallback(() => {
     setSelectedLayoutIds([]);
     setActiveStudioLayoutId('classic4');
     setCaptureOrientation('portrait');
     setSelectedTemplateIdState('classic-white');
+    setCustomOverlayUrl(null);
     setPhotos([]);
     setStickers([]);
     setRetakeIndex(null);
@@ -517,7 +592,7 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     clearSessionFromDb().catch(() => {});
     setSavedSession(null);
     setStep('landing');
-  };
+  }, []);
 
   const saveHandlerRef = useRef<(() => Promise<void>) | null>(null);
   const registerSaveHandler = useCallback((handler: (() => Promise<void>) | null) => {
@@ -553,76 +628,129 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const isLaunchReady = selectedLayoutIds.length > 0 && !!selectedTemplateId;
   const isReviewComplete = totalRequiredShots > 0 && photos.length >= totalRequiredShots;
 
-  return (
-    <BoothContext.Provider
-      value={{
-        step,
-        setStep,
-        selectedLayoutId,
-        setSelectedLayoutId,
-        selectedLayoutIds,
-        setSelectedLayoutIds,
-        toggleLayoutId,
-        activeStudioLayoutId,
-        setActiveStudioLayoutId,
-        totalRequiredShots,
-        layoutPhotoAssignments,
-        setLayoutPhotoAssignments,
-        assignPhotoToSlot,
-        cameraFacingMode,
-        setCameraFacingMode,
-        captureOrientation,
-        setCaptureOrientation,
-        selectedTemplateId,
-        setSelectedTemplateId,
-        photos,
-        setPhotos,
-        updatePhoto,
-        setGlobalFilter,
-        retakeIndex,
-        setRetakeIndex,
-        dateStamp,
-        setDateStamp,
-        stickers,
-        setStickers,
-        addSticker,
-        updateSticker,
-        removeSticker,
-        finalImage,
-        setFinalImage,
-        finalImages,
-        setFinalImages,
-        setFinalImageForLayout,
-        isMuted,
-        setIsMuted,
-        toggleMute,
-        colorTheme,
-        setColorTheme,
-        isDarkMode,
-        setIsDarkMode,
-        toggleDarkMode,
-        isHolidayMode,
-        setIsHolidayMode,
-        fontSize,
-        setFontSize,
-        resetBooth,
-        customTheme,
-        setCustomTheme,
-        activeTemplate,
-        registerSaveHandler,
-        triggerSavePhotostrip,
-        registerDownloadHandler,
-        triggerDownloadPhotostrip,
-        isLaunchReady,
-        isReviewComplete,
-        savedSession,
-        restoreSession,
-        discardSavedSession,
-        updatePhotoAdjustment,
-        reorderPhotos,
-      }}
-    >
-      {children}
-    </BoothContext.Provider>
+  const contextValue = useMemo(
+    () => ({
+      step,
+      setStep,
+      selectedLayoutId,
+      setSelectedLayoutId,
+      selectedLayoutIds,
+      setSelectedLayoutIds,
+      toggleLayoutId,
+      activeStudioLayoutId,
+      setActiveStudioLayoutId,
+      totalRequiredShots,
+      layoutPhotoAssignments,
+      setLayoutPhotoAssignments,
+      assignPhotoToSlot,
+      cameraFacingMode,
+      setCameraFacingMode,
+      captureOrientation,
+      setCaptureOrientation,
+      selectedTemplateId,
+      setSelectedTemplateId,
+      photos,
+      setPhotos,
+      updatePhoto,
+      setGlobalFilter,
+      retakeIndex,
+      setRetakeIndex,
+      dateStamp,
+      setDateStamp,
+      stickers,
+      setStickers,
+      addSticker,
+      updateSticker,
+      removeSticker,
+      moveStickerLayer,
+      customOverlayUrl,
+      setCustomOverlayUrl,
+      finalImage,
+      setFinalImage,
+      finalImages,
+      setFinalImages,
+      setFinalImageForLayout,
+      isMuted,
+      setIsMuted,
+      toggleMute,
+      colorTheme,
+      setColorTheme,
+      isDarkMode,
+      setIsDarkMode,
+      toggleDarkMode,
+      isHolidayMode,
+      setIsHolidayMode,
+      fontSize,
+      setFontSize,
+      resetBooth,
+      customTheme,
+      setCustomTheme,
+      activeTemplate,
+      registerSaveHandler,
+      triggerSavePhotostrip,
+      registerDownloadHandler,
+      triggerDownloadPhotostrip,
+      isLaunchReady,
+      isReviewComplete,
+      savedSession,
+      restoreSession,
+      discardSavedSession,
+      updatePhotoAdjustment,
+      reorderPhotos,
+    }),
+    [
+      step,
+      selectedLayoutId,
+      setSelectedLayoutId,
+      selectedLayoutIds,
+      toggleLayoutId,
+      activeStudioLayoutId,
+      totalRequiredShots,
+      layoutPhotoAssignments,
+      assignPhotoToSlot,
+      cameraFacingMode,
+      captureOrientation,
+      selectedTemplateId,
+      setSelectedTemplateId,
+      photos,
+      updatePhoto,
+      setGlobalFilter,
+      retakeIndex,
+      dateStamp,
+      stickers,
+      addSticker,
+      updateSticker,
+      removeSticker,
+      moveStickerLayer,
+      customOverlayUrl,
+      finalImage,
+      finalImages,
+      setFinalImageForLayout,
+      isMuted,
+      toggleMute,
+      colorTheme,
+      isDarkMode,
+      toggleDarkMode,
+      isHolidayMode,
+      setIsHolidayMode,
+      fontSize,
+      resetBooth,
+      customTheme,
+      setCustomTheme,
+      activeTemplate,
+      registerSaveHandler,
+      triggerSavePhotostrip,
+      registerDownloadHandler,
+      triggerDownloadPhotostrip,
+      isLaunchReady,
+      isReviewComplete,
+      savedSession,
+      restoreSession,
+      discardSavedSession,
+      updatePhotoAdjustment,
+      reorderPhotos,
+    ]
   );
+
+  return <BoothContext.Provider value={contextValue}>{children}</BoothContext.Provider>;
 };

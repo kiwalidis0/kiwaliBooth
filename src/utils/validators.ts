@@ -5,6 +5,7 @@ import type {
   LayoutId,
   LayoutPhotoAssignments,
   SavedBoothSession,
+  SavedSessionMeta,
   StickerItem,
   TemplateConfig,
 } from '../types/photobooth';
@@ -42,6 +43,20 @@ const VALID_FILTERS = new Set<FilterType>([
  */
 export function isValidHexColor(color: unknown): color is string {
   return typeof color === 'string' && HEX_COLOR_REGEX.test(color);
+}
+
+/**
+ * Validates that an image URL uses a safe scheme (data:image/, blob:, https://, or root-relative /).
+ * Rejects insecure http:// mixed content and javascript: URLs.
+ */
+export function isSafeImageUrl(url: unknown): url is string {
+  if (typeof url !== 'string' || !url) return false;
+  return (
+    url.startsWith('data:image/') ||
+    url.startsWith('blob:') ||
+    url.startsWith('https://') ||
+    (url.startsWith('/') && !url.startsWith('//'))
+  );
 }
 
 /**
@@ -89,7 +104,7 @@ export function sanitizeTheme(theme: unknown): TemplateConfig {
   };
 }
 
-function isValidCapturedPhoto(photo: unknown): photo is CapturedPhoto {
+export function isValidCapturedPhoto(photo: unknown): photo is CapturedPhoto {
   if (!photo || typeof photo !== 'object') return false;
   const p = photo as Partial<CapturedPhoto>;
 
@@ -97,6 +112,12 @@ function isValidCapturedPhoto(photo: unknown): photo is CapturedPhoto {
   if (typeof p.slotIndex !== 'number' || !Number.isInteger(p.slotIndex) || p.slotIndex < 0) return false;
   if (typeof p.dataUrl !== 'string' || (!p.dataUrl.startsWith('data:image/') && !p.dataUrl.startsWith('blob:'))) return false;
   if (typeof p.filter !== 'string' || !VALID_FILTERS.has(p.filter as FilterType)) return false;
+  if (
+    p.filterIntensity !== undefined &&
+    (typeof p.filterIntensity !== 'number' || !Number.isFinite(p.filterIntensity) || p.filterIntensity < 0 || p.filterIntensity > 100)
+  ) {
+    return false;
+  }
   if (typeof p.x !== 'number' || !Number.isFinite(p.x)) return false;
   if (typeof p.y !== 'number' || !Number.isFinite(p.y)) return false;
   if (typeof p.scale !== 'number' || !Number.isFinite(p.scale) || p.scale <= 0) return false;
@@ -119,18 +140,23 @@ function isValidCapturedPhoto(photo: unknown): photo is CapturedPhoto {
   return true;
 }
 
+export function isValidCapturedPhotoArray(photos: unknown): photos is CapturedPhoto[] {
+  return Array.isArray(photos) && photos.every(isValidCapturedPhoto);
+}
+
 function isValidStickerItem(sticker: unknown): sticker is StickerItem {
   if (!sticker || typeof sticker !== 'object') return false;
   const s = sticker as Partial<StickerItem>;
 
   if (typeof s.id !== 'string' || !s.id) return false;
   if (typeof s.emoji !== 'string') return false;
-  if (s.imageUrl !== undefined && typeof s.imageUrl !== 'string') return false;
+  if (s.imageUrl !== undefined && !isSafeImageUrl(s.imageUrl)) return false;
   if (s.svgContent !== undefined && typeof s.svgContent !== 'string') return false;
   if (typeof s.x !== 'number' || !Number.isFinite(s.x)) return false;
   if (typeof s.y !== 'number' || !Number.isFinite(s.y)) return false;
   if (typeof s.scale !== 'number' || !Number.isFinite(s.scale) || s.scale <= 0) return false;
   if (typeof s.rotation !== 'number' || !Number.isFinite(s.rotation)) return false;
+  if (s.flipX !== undefined && typeof s.flipX !== 'boolean') return false;
 
   return true;
 }
@@ -147,11 +173,11 @@ function isValidLayoutPhotoAssignments(assignments: unknown): assignments is Lay
 }
 
 /**
- * Validates whether an unknown object loaded from storage conforms to SavedBoothSession.
+ * Validates lightweight saved session metadata (without photos array).
  */
-export function isSavedBoothSession(data: unknown): data is SavedBoothSession {
+export function isSavedSessionMeta(data: unknown): data is SavedSessionMeta {
   if (!data || typeof data !== 'object') return false;
-  const s = data as Partial<SavedBoothSession>;
+  const s = data as Partial<SavedSessionMeta>;
 
   if (typeof s.timestamp !== 'number' || !Number.isFinite(s.timestamp) || s.timestamp <= 0) return false;
   if (typeof s.step !== 'string' || !VALID_STEPS.has(s.step as BoothStep)) return false;
@@ -162,10 +188,6 @@ export function isSavedBoothSession(data: unknown): data is SavedBoothSession {
   }
 
   if (!Array.isArray(s.selectedLayoutIds) || !s.selectedLayoutIds.every(id => VALID_LAYOUT_IDS.has(id))) {
-    return false;
-  }
-
-  if (!Array.isArray(s.photos) || !s.photos.every(isValidCapturedPhoto)) {
     return false;
   }
 
@@ -185,5 +207,18 @@ export function isSavedBoothSession(data: unknown): data is SavedBoothSession {
     return false;
   }
 
+  if (s.customOverlayUrl !== undefined && s.customOverlayUrl !== null && !isSafeImageUrl(s.customOverlayUrl)) {
+    return false;
+  }
+
   return true;
+}
+
+/**
+ * Validates whether an unknown object loaded from storage conforms to SavedBoothSession.
+ */
+export function isSavedBoothSession(data: unknown): data is SavedBoothSession {
+  if (!isSavedSessionMeta(data)) return false;
+  const s = data as Partial<SavedBoothSession>;
+  return isValidCapturedPhotoArray(s.photos);
 }

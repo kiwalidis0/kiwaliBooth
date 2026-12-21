@@ -1,10 +1,16 @@
-import type { SavedBoothSession } from '../types/photobooth';
-import { isSavedBoothSession } from './validators';
+import type { CapturedPhoto, SavedBoothSession, SavedSessionMeta } from '../types/photobooth';
+import {
+  isSavedBoothSession,
+  isSavedSessionMeta,
+  isValidCapturedPhotoArray,
+} from './validators';
 
 const DB_NAME = 'kiwalibooth_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'active_session';
 const SESSION_KEY = 'latest_session';
+const META_KEY = 'latest_meta';
+const PHOTOS_KEY = 'latest_photos';
 export const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -28,32 +34,90 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
+async function idbPut(entries: Array<[string, unknown]>): Promise<void> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    for (const [key, value] of entries) {
+      store.put(value, key);
+    }
+    tx.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+    tx.onerror = () => {
+      db.close();
+      reject(tx.error || new Error('IndexedDB write failed'));
+    };
+  });
+}
+
+async function idbGetMany(keys: string[]): Promise<Record<string, unknown>> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const store = tx.objectStore(STORE_NAME);
+    const results: Record<string, unknown> = {};
+
+    for (const key of keys) {
+      const req = store.get(key);
+      req.onsuccess = () => {
+        results[key] = req.result;
+      };
+    }
+
+    tx.oncomplete = () => {
+      db.close();
+      resolve(results);
+    };
+    tx.onerror = () => {
+      db.close();
+      reject(tx.error || new Error('IndexedDB read failed'));
+    };
+  });
+}
+
 /**
- * Persist the current photo session to IndexedDB.
- * Safe against the 5MB localStorage limit.
+ * Persist only the photos array to IndexedDB.
+ * Kept separate from session metadata so sticker/stamp edits never rewrite megabytes of photo data.
  */
-export async function saveSessionToDb(session: SavedBoothSession): Promise<void> {
-  if (!isSavedBoothSession(session)) {
-    console.warn('Attempted to save invalid session data, skipping persistence.');
+export async function savePhotosToDb(photos: CapturedPhoto[]): Promise<void> {
+  if (!isValidCapturedPhotoArray(photos)) {
+    console.warn('Attempted to save invalid photos array, skipping persistence.');
     return;
   }
 
   try {
-    const db = await openDatabase();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.put(session, SESSION_KEY);
-
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
-      tx.oncomplete = () => db.close();
-    });
+    await idbPut([[PHOTOS_KEY, photos]]);
   } catch (err) {
-    console.warn('Failed to save session to IndexedDB, attempting sessionStorage fallback:', err);
+    console.warn('Failed to save photos to IndexedDB, attempting sessionStorage fallback:', err);
     try {
       if (typeof window !== 'undefined') {
-        window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+        window.sessionStorage.setItem(PHOTOS_KEY, JSON.stringify(photos));
+      }
+    } catch {
+      // Ignore fallback quota errors
+    }
+  }
+}
+
+/**
+ * Persist lightweight session metadata (step, template, stickers, stamp, assignments) without photo payloads.
+ */
+export async function saveSessionMetaToDb(meta: SavedSessionMeta): Promise<void> {
+  if (!isSavedSessionMeta(meta)) {
+    console.warn('Attempted to save invalid session metadata, skipping persistence.');
+    return;
+  }
+
+  try {
+    await idbPut([[META_KEY, meta]]);
+  } catch (err) {
+    console.warn('Failed to save session metadata to IndexedDB, attempting sessionStorage fallback:', err);
+    try {
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.setItem(META_KEY, JSON.stringify(meta));
       }
     } catch {
       // Ignore fallback errors
@@ -62,62 +126,110 @@ export async function saveSessionToDb(session: SavedBoothSession): Promise<void>
 }
 
 /**
+ * Persist a complete photo session to IndexedDB (writes split keys for fast future updates).
+ */
+export async function saveSessionToDb(session: SavedBoothSession): Promise<void> {
+  if (!isSavedBoothSession(session)) {
+    console.warn('Attempted to save invalid session data, skipping persistence.');
+    return;
+  }
+
+  const { photos, ...meta } = session;
+
+  try {
+    await idbPut([
+      [META_KEY, meta],
+      [PHOTOS_KEY, photos],
+    ]);
+  } catch (err) {
+    console.warn('Failed to save session to IndexedDB, attempting sessionStorage fallback:', err);
+    try {
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.setItem(META_KEY, JSON.stringify(meta));
+        window.sessionStorage.setItem(PHOTOS_KEY, JSON.stringify(photos));
+      }
+    } catch {
+      // Ignore fallback errors
+    }
+  }
+}
+
+function assembleAndValidateSession(
+  meta: unknown,
+  photos: unknown,
+  legacy: unknown
+): { session: SavedBoothSession | null; shouldPurge: boolean } {
+  // Prefer split records when present
+  if (meta !== undefined || photos !== undefined) {
+    if (!isSavedSessionMeta(meta) || !isValidCapturedPhotoArray(photos)) {
+      return { session: null, shouldPurge: true };
+    }
+    if (Date.now() - meta.timestamp > SESSION_MAX_AGE_MS) {
+      return { session: null, shouldPurge: true };
+    }
+    return { session: { ...meta, photos }, shouldPurge: false };
+  }
+
+  // Fallback to legacy single-key record
+  if (legacy !== undefined && legacy !== null) {
+    if (!isSavedBoothSession(legacy)) {
+      return { session: null, shouldPurge: true };
+    }
+    if (Date.now() - legacy.timestamp > SESSION_MAX_AGE_MS) {
+      return { session: null, shouldPurge: true };
+    }
+    return { session: legacy, shouldPurge: false };
+  }
+
+  return { session: null, shouldPurge: false };
+}
+
+/**
  * Retrieve the saved session from IndexedDB if valid and unexpired.
+ * Supports both split storage (latest_meta + latest_photos) and legacy latest_session.
  * Corrupted or expired sessions are automatically purged.
  */
 export async function loadSessionFromDb(): Promise<SavedBoothSession | null> {
   try {
-    const db = await openDatabase();
-    const session = await new Promise<unknown>((resolve) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.get(SESSION_KEY);
-
-      req.onsuccess = () => {
-        db.close();
-        resolve(req.result);
-      };
-
-      req.onerror = () => {
-        db.close();
-        resolve(null);
-      };
-    });
-
-    if (!session) {
-      return null;
-    }
-
-    // Validate schema
-    if (!isSavedBoothSession(session)) {
+    const records = await idbGetMany([META_KEY, PHOTOS_KEY, SESSION_KEY]);
+    const { session, shouldPurge } = assembleAndValidateSession(
+      records[META_KEY],
+      records[PHOTOS_KEY],
+      records[SESSION_KEY]
+    );
+    if (shouldPurge) {
       await clearSessionFromDb().catch(() => {});
-      return null;
     }
-
-    // Expire if older than 24 hours
-    if (Date.now() - session.timestamp > SESSION_MAX_AGE_MS) {
-      await clearSessionFromDb().catch(() => {});
-      return null;
-    }
-
     return session;
   } catch {
     // Fallback to sessionStorage
     try {
       if (typeof window !== 'undefined') {
-        const raw = window.sessionStorage.getItem(SESSION_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (!isSavedBoothSession(parsed) || Date.now() - parsed.timestamp > SESSION_MAX_AGE_MS) {
-            window.sessionStorage.removeItem(SESSION_KEY);
-            return null;
-          }
-          return parsed;
+        const rawMeta = window.sessionStorage.getItem(META_KEY);
+        const rawPhotos = window.sessionStorage.getItem(PHOTOS_KEY);
+        const rawLegacy = window.sessionStorage.getItem(SESSION_KEY);
+
+        const parsedMeta = rawMeta ? JSON.parse(rawMeta) : undefined;
+        const parsedPhotos = rawPhotos ? JSON.parse(rawPhotos) : undefined;
+        const parsedLegacy = rawLegacy ? JSON.parse(rawLegacy) : undefined;
+
+        const { session, shouldPurge } = assembleAndValidateSession(
+          parsedMeta,
+          parsedPhotos,
+          parsedLegacy
+        );
+        if (shouldPurge) {
+          window.sessionStorage.removeItem(META_KEY);
+          window.sessionStorage.removeItem(PHOTOS_KEY);
+          window.sessionStorage.removeItem(SESSION_KEY);
         }
+        return session;
       }
     } catch {
       try {
         if (typeof window !== 'undefined') {
+          window.sessionStorage.removeItem(META_KEY);
+          window.sessionStorage.removeItem(PHOTOS_KEY);
           window.sessionStorage.removeItem(SESSION_KEY);
         }
       } catch {
@@ -137,11 +249,18 @@ export async function clearSessionFromDb(): Promise<void> {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
-      const req = store.delete(SESSION_KEY);
+      store.delete(SESSION_KEY);
+      store.delete(META_KEY);
+      store.delete(PHOTOS_KEY);
 
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
-      tx.oncomplete = () => db.close();
+      tx.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+      tx.onerror = () => {
+        db.close();
+        reject(tx.error);
+      };
     });
   } catch {
     // Ignore errors
@@ -150,6 +269,8 @@ export async function clearSessionFromDb(): Promise<void> {
   try {
     if (typeof window !== 'undefined') {
       window.sessionStorage.removeItem(SESSION_KEY);
+      window.sessionStorage.removeItem(META_KEY);
+      window.sessionStorage.removeItem(PHOTOS_KEY);
     }
   } catch {
     // Ignore

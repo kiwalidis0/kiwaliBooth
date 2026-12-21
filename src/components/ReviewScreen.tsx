@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   RotateCcw,
   ArrowRight,
@@ -10,10 +10,12 @@ import {
   ChevronRight,
   Maximize2,
   X,
+  AlertTriangle,
 } from 'lucide-react';
 import { useBooth } from '../context/useBooth';
 import { LAYOUTS } from '../data/layouts';
 import { ConfirmModal } from './ConfirmModal';
+import { processUploadedFile } from '../utils/uploadPipeline';
 import type { CapturedPhoto } from '../types/photobooth';
 
 export const ReviewScreen: React.FC = () => {
@@ -33,7 +35,31 @@ export const ReviewScreen: React.FC = () => {
   const fileInputRefs = useRef<{ [key: number]: HTMLInputElement | null }>({});
   const [showRetakeAllConfirm, setShowRetakeAllConfirm] = useState<boolean>(false);
   const [compareSlot, setCompareSlot] = useState<number | null>(null);
+  const [uploadNotice, setUploadNotice] = useState<{ type: 'warning' | 'error'; message: string } | null>(null);
   const swipeStartXRef = useRef<number | null>(null);
+
+  // Keyboard shortcuts for Inspect lightbox (Escape, Left/Right arrows)
+  useEffect(() => {
+    if (compareSlot === null) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setCompareSlot(null);
+      } else if (e.key === 'ArrowLeft' && totalSlotsCount > 1) {
+        setCompareSlot(prev => (prev === null ? 0 : (prev - 1 + totalSlotsCount) % totalSlotsCount));
+      } else if (e.key === 'ArrowRight' && totalSlotsCount > 1) {
+        setCompareSlot(prev => (prev === null ? 0 : (prev + 1) % totalSlotsCount));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [compareSlot, totalSlotsCount]);
+
+  // Auto-dismiss upload notices
+  useEffect(() => {
+    if (!uploadNotice) return;
+    const id = window.setTimeout(() => setUploadNotice(null), 5000);
+    return () => window.clearTimeout(id);
+  }, [uploadNotice]);
 
   const handleRetakeFrame = (index: number) => {
     setRetakeIndex(index);
@@ -47,42 +73,60 @@ export const ReviewScreen: React.FC = () => {
     setStep('capture');
   };
 
-  const handleReplaceFile = (slotIndex: number, e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleReplaceFile = async (slotIndex: number, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target?.result) {
-          const dataUrl = event.target.result as string;
-          setPhotos(prev => {
-            const exists = prev.some(p => p.slotIndex === slotIndex);
-            if (exists) {
-              return prev.map(p =>
-                p.slotIndex === slotIndex ? { ...p, dataUrl } : p
-              );
-            }
-            const newPhoto: CapturedPhoto = {
-              id: `photo-upload-${Date.now()}-${slotIndex}`,
-              slotIndex,
-              dataUrl,
-              filter: 'normal',
-              x: 0,
-              y: 0,
-              scale: 1,
-              rotation: 0,
-              originalWidth: 800,
-              originalHeight: 600,
-            };
-            return [...prev, newPhoto].sort((a, b) => a.slotIndex - b.slotIndex);
-          });
+    e.target.value = '';
+    if (!file) return;
+
+    setUploadNotice(null);
+    try {
+      const result = await processUploadedFile(file);
+      if (result.warnings.length > 0) {
+        setUploadNotice({ type: 'warning', message: result.warnings[0] });
+      }
+
+      setPhotos(prev => {
+        const exists = prev.some(p => p.slotIndex === slotIndex);
+        if (exists) {
+          return prev.map(p =>
+            p.slotIndex === slotIndex
+              ? {
+                  ...p,
+                  dataUrl: result.dataUrl,
+                  originalWidth: result.width,
+                  originalHeight: result.height,
+                  x: 0,
+                  y: 0,
+                  scale: 1,
+                  rotation: 0,
+                }
+              : p
+          );
         }
-      };
-      reader.readAsDataURL(file);
-      e.target.value = '';
+        const newPhoto: CapturedPhoto = {
+          id: `photo-upload-${Date.now()}-${slotIndex}`,
+          slotIndex,
+          dataUrl: result.dataUrl,
+          filter: 'normal',
+          filterIntensity: 100,
+          x: 0,
+          y: 0,
+          scale: 1,
+          rotation: 0,
+          originalWidth: result.width,
+          originalHeight: result.height,
+        };
+        return [...prev, newPhoto].sort((a, b) => a.slotIndex - b.slotIndex);
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to process replacement photo.';
+      setUploadNotice({ type: 'error', message: msg });
     }
   };
 
-  const isComplete = photos.length >= totalSlotsCount;
+  const missingSlots = slotIndices.filter(slotId => !photos.some(p => p.slotIndex === slotId));
+  const isComplete = missingSlots.length === 0 && photos.length >= totalSlotsCount;
+  const cardAspectClass = selectedLayoutId === 'single' ? 'aspect-square' : 'aspect-[4/3]';
 
   return (
     <>
@@ -107,14 +151,61 @@ export const ReviewScreen: React.FC = () => {
 
           {photos.length > 0 && (
             <button
-              onClick={() => setCompareSlot(0)}
+              onClick={() => setCompareSlot(photos[0]?.slotIndex ?? 0)}
               className="self-start sm:self-center soft-btn-secondary text-xs py-2 px-3.5 flex items-center gap-1.5 cursor-pointer"
             >
               <Maximize2 className="w-3.5 h-3.5 text-theme-primary" />
-              <span>Inspect & Compare</span>
+              <span>Inspect &amp; Compare</span>
             </button>
           )}
         </div>
+
+        {/* Upload warning / error banner */}
+        {uploadNotice && (
+          <div
+            role="status"
+            className={`mb-4 px-3.5 py-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 ${
+              uploadNotice.type === 'error'
+                ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900 text-red-700 dark:text-red-300'
+                : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'
+            }`}
+          >
+            <span className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{uploadNotice.message}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setUploadNotice(null)}
+              aria-label="Dismiss notice"
+              className="p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Missing-slot guidance banner */}
+        {missingSlots.length > 0 && (
+          <div className="mb-4 px-4 py-3 rounded-2xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="text-xs text-amber-900 dark:text-amber-200">
+              <strong className="font-fredoka font-semibold">
+                {missingSlots.length === 1
+                  ? `Shot #${missingSlots[0] + 1} is empty.`
+                  : `${missingSlots.length} shots still needed (${missingSlots.map(i => `#${i + 1}`).join(', ')}).`}
+              </strong>{' '}
+              Capture or upload the remaining {missingSlots.length === 1 ? 'frame' : 'frames'} to continue to Studio.
+            </div>
+            <button
+              type="button"
+              onClick={() => handleRetakeFrame(missingSlots[0])}
+              className="self-start sm:self-auto soft-btn-coral text-xs py-2 px-3.5 flex items-center gap-1.5 cursor-pointer shrink-0"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              <span>Capture Shot #{missingSlots[0] + 1}</span>
+            </button>
+          </div>
+        )}
 
         {/* Grid of Shots (2-col on mobile for all multi-shot layouts) */}
         <div
@@ -138,10 +229,8 @@ export const ReviewScreen: React.FC = () => {
               >
                 {/* Photo Display Card with click-to-enlarge */}
                 <div
-                  onClick={() => photo && setCompareSlot(slotId)}
-                  className={`relative aspect-[4/3] rounded-xl overflow-hidden bg-stone-100 dark:bg-stone-800 mb-2 ${
-                    photo ? 'cursor-pointer group' : ''
-                  }`}
+                  onClick={() => (photo ? setCompareSlot(slotId) : handleRetakeFrame(slotId))}
+                  className={`relative ${cardAspectClass} rounded-xl overflow-hidden bg-stone-100 dark:bg-stone-800 mb-2 cursor-pointer group`}
                 >
                   {photo ? (
                     <>
@@ -157,9 +246,9 @@ export const ReviewScreen: React.FC = () => {
                       </div>
                     </>
                   ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-stone-400">
+                    <div className="w-full h-full flex flex-col items-center justify-center text-stone-400 hover:text-theme-primary transition-colors">
                       <Camera className="w-6 h-6 mb-1" />
-                      <span className="text-[10px]">No photo</span>
+                      <span className="text-[10px] font-medium">Tap to shoot</span>
                     </div>
                   )}
 
@@ -168,18 +257,20 @@ export const ReviewScreen: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Reorder controls for multi-shot layouts (thumb-friendly 38px+ buttons) */}
+                {/* Reorder controls for multi-shot layouts (thumb-friendly 36px+ buttons) */}
                 {totalSlotsCount > 1 && (
                   <div className="flex items-center justify-between text-xs text-stone-400 py-1 border-b border-stone-100 dark:border-stone-800 mb-1.5 px-0.5">
                     <span className="text-[11px] font-sans text-stone-500 dark:text-stone-400">Order</span>
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => reorderPhotos(slotId, slotId - 1)}
-                        disabled={slotId === 0}
+                        disabled={slotId === 0 || !photo}
                         title="Move shot earlier"
                         aria-label="Move shot earlier"
                         className={`min-w-[36px] min-h-[36px] sm:min-w-[28px] sm:min-h-[28px] flex items-center justify-center rounded-lg text-stone-600 dark:text-stone-300 ${
-                          slotId === 0 ? 'opacity-20 cursor-not-allowed' : 'bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 cursor-pointer'
+                          slotId === 0 || !photo
+                            ? 'opacity-20 cursor-not-allowed'
+                            : 'bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 cursor-pointer'
                         }`}
                       >
                         <ChevronLeft className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
@@ -189,11 +280,13 @@ export const ReviewScreen: React.FC = () => {
                       </span>
                       <button
                         onClick={() => reorderPhotos(slotId, slotId + 1)}
-                        disabled={slotId === totalSlotsCount - 1}
+                        disabled={slotId === totalSlotsCount - 1 || !photo}
                         title="Move shot later"
                         aria-label="Move shot later"
                         className={`min-w-[36px] min-h-[36px] sm:min-w-[28px] sm:min-h-[28px] flex items-center justify-center rounded-lg text-stone-600 dark:text-stone-300 ${
-                          slotId === totalSlotsCount - 1 ? 'opacity-20 cursor-not-allowed' : 'bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 cursor-pointer'
+                          slotId === totalSlotsCount - 1 || !photo
+                            ? 'opacity-20 cursor-not-allowed'
+                            : 'bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 cursor-pointer'
                         }`}
                       >
                         <ChevronRight className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
@@ -202,14 +295,14 @@ export const ReviewScreen: React.FC = () => {
                   </div>
                 )}
 
-                {/* Retake & Replace actions (44px mobile touch targets) */}
+                {/* Retake & Replace actions (42px mobile touch targets) */}
                 <div className="flex items-center gap-1.5 pt-1">
                   <button
                     onClick={() => handleRetakeFrame(slotId)}
                     className="flex-1 min-h-[42px] sm:min-h-[34px] py-1.5 px-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-xs font-medium border border-stone-200 dark:border-stone-700 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5 text-stone-500" />
-                    <span>Retake</span>
+                    <span>{photo ? 'Retake' : 'Shoot'}</span>
                   </button>
 
                   <button
@@ -284,6 +377,9 @@ export const ReviewScreen: React.FC = () => {
         const activeComparePhoto = photos.find(p => p.slotIndex === compareSlot);
         return (
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Inspect Shot ${compareSlot + 1}`}
             className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-6 animate-in fade-in duration-200"
             onClick={() => setCompareSlot(null)}
           >

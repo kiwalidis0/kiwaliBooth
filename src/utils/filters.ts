@@ -42,40 +42,31 @@ export const FILTERS: Record<FilterType, FilterConfig> = {
 export const FILTER_LIST = Object.values(FILTERS);
 
 /**
- * Combine preset filter with user adjustments (brightness, contrast, saturation, warmth)
- * into a single CSS filter string for canvas/Konva.
+ * Build CSS filter string for manual adjustments only (brightness, contrast, saturation, warmth).
  */
-export function buildCompositeCssFilter(
-  filterType: FilterType,
-  adjustments?: PhotoAdjustments
-): string {
+export function buildAdjustmentsCssFilter(adjustments?: PhotoAdjustments): string {
+  if (!adjustments) return 'none';
   const parts: string[] = [];
-  const base = FILTERS[filterType];
-  if (base && base.cssFilter && base.cssFilter !== 'none') {
-    parts.push(base.cssFilter);
-  }
 
-  if (adjustments) {
-    if (adjustments.brightness !== 0) {
-      const b = 1 + adjustments.brightness / 100;
-      parts.push(`brightness(${Math.max(0, b).toFixed(2)})`);
-    }
-    if (adjustments.contrast !== 0) {
-      const c = 1 + adjustments.contrast / 100;
-      parts.push(`contrast(${Math.max(0, c).toFixed(2)})`);
-    }
-    if (adjustments.saturation !== 0) {
-      const s = 1 + adjustments.saturation / 100;
-      parts.push(`saturate(${Math.max(0, s).toFixed(2)})`);
-    }
-    if (adjustments.warmth !== 0) {
-      if (adjustments.warmth > 0) {
-        const sep = (adjustments.warmth / 100) * 0.45;
-        parts.push(`sepia(${sep.toFixed(2)})`);
-      } else {
-        const cool = adjustments.warmth * 0.25;
-        parts.push(`hue-rotate(${cool.toFixed(1)}deg)`);
-      }
+  if (adjustments.brightness !== 0) {
+    const b = 1 + adjustments.brightness / 100;
+    parts.push(`brightness(${Math.max(0, b).toFixed(2)})`);
+  }
+  if (adjustments.contrast !== 0) {
+    const c = 1 + adjustments.contrast / 100;
+    parts.push(`contrast(${Math.max(0, c).toFixed(2)})`);
+  }
+  if (adjustments.saturation !== 0) {
+    const s = 1 + adjustments.saturation / 100;
+    parts.push(`saturate(${Math.max(0, s).toFixed(2)})`);
+  }
+  if (adjustments.warmth !== 0) {
+    if (adjustments.warmth > 0) {
+      const sep = (adjustments.warmth / 100) * 0.45;
+      parts.push(`sepia(${sep.toFixed(2)})`);
+    } else {
+      const cool = adjustments.warmth * 0.25;
+      parts.push(`hue-rotate(${cool.toFixed(1)}deg)`);
     }
   }
 
@@ -83,15 +74,40 @@ export function buildCompositeCssFilter(
 }
 
 /**
- * Apply canvas filter rendering directly to an HTMLCanvasElement
+ * Combine preset filter with user adjustments (brightness, contrast, saturation, warmth)
+ * into a single CSS filter string for canvas/Konva.
+ */
+export function buildCompositeCssFilter(
+  filterType: FilterType,
+  adjustments?: PhotoAdjustments,
+  intensity = 100
+): string {
+  const parts: string[] = [];
+  const base = FILTERS[filterType];
+  if (intensity > 0 && base && base.cssFilter && base.cssFilter !== 'none') {
+    parts.push(base.cssFilter);
+  }
+
+  const adjStr = buildAdjustmentsCssFilter(adjustments);
+  if (adjStr !== 'none') {
+    parts.push(adjStr);
+  }
+
+  return parts.length > 0 ? parts.join(' ') : 'none';
+}
+
+/**
+ * Apply canvas filter + smooth 0-100% preset filter intensity + adjustments directly to an HTMLCanvasElement.
  */
 export function applyFilterToCanvas(
   sourceCanvas: HTMLCanvasElement | HTMLImageElement,
   filterType: FilterType,
-  adjustments?: PhotoAdjustments
+  adjustments?: PhotoAdjustments,
+  intensity = 100
 ): HTMLCanvasElement {
   const width = (sourceCanvas as HTMLImageElement).naturalWidth || sourceCanvas.width || 800;
   const height = (sourceCanvas as HTMLImageElement).naturalHeight || sourceCanvas.height || 600;
+  const clampedIntensity = Math.max(0, Math.min(100, intensity));
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(width, 1);
@@ -99,11 +115,32 @@ export function applyFilterToCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas;
 
-  const composite = buildCompositeCssFilter(filterType, adjustments);
-  if (composite !== 'none') {
-    ctx.filter = composite;
+  const hasPreset = filterType !== 'normal' && clampedIntensity > 0;
+  const adjFilter = buildAdjustmentsCssFilter(adjustments);
+
+  // Full-strength preset or adjustments-only: single draw pass
+  if (!hasPreset || clampedIntensity >= 100) {
+    const composite = buildCompositeCssFilter(filterType, adjustments, clampedIntensity);
+    if (composite !== 'none') {
+      ctx.filter = composite;
+    }
+    ctx.drawImage(sourceCanvas, 0, 0, canvas.width, canvas.height);
+    ctx.filter = 'none';
+    return canvas;
+  }
+
+  // Partial preset intensity (1-99%): smoothly blend adjustments-only base with full preset+adjustments pass
+  if (adjFilter !== 'none') {
+    ctx.filter = adjFilter;
   }
   ctx.drawImage(sourceCanvas, 0, 0, canvas.width, canvas.height);
+
+  const composite = buildCompositeCssFilter(filterType, adjustments, 100);
+  ctx.save();
+  ctx.globalAlpha = clampedIntensity / 100;
+  ctx.filter = composite;
+  ctx.drawImage(sourceCanvas, 0, 0, canvas.width, canvas.height);
+  ctx.restore();
   ctx.filter = 'none';
 
   return canvas;

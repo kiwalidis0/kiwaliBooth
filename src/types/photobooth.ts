@@ -46,6 +46,7 @@ export interface CapturedPhoto {
   slotIndex: number;
   dataUrl: string;
   filter: FilterType;
+  filterIntensity?: number; // 0 to 100 (default 100)
   adjustments?: PhotoAdjustments;
   x: number; // relative pan within slot
   y: number;
@@ -55,9 +56,8 @@ export interface CapturedPhoto {
   originalHeight: number;
 }
 
-export interface SavedBoothSession {
+export interface SavedSessionMeta {
   step: BoothStep;
-  photos: CapturedPhoto[];
   selectedLayoutIds: LayoutId[];
   activeStudioLayoutId: LayoutId;
   selectedTemplateId: string;
@@ -65,7 +65,12 @@ export interface SavedBoothSession {
   stickers: StickerItem[];
   layoutPhotoAssignments?: LayoutPhotoAssignments;
   captureOrientation?: CaptureOrientation;
+  customOverlayUrl?: string | null;
   timestamp: number;
+}
+
+export interface SavedBoothSession extends SavedSessionMeta {
+  photos: CapturedPhoto[];
 }
 
 export type TemplateTheme =
@@ -135,6 +140,7 @@ export interface StickerItem {
   y: number;
   scale: number;
   rotation: number;
+  flipX?: boolean;
 }
 
 export type CameraFacingMode = 'user' | 'environment';

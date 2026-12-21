@@ -11,8 +11,13 @@ import {
   VolumeX,
   MoonStar,
   Flashlight,
+  Ghost,
+  Zap,
+  Crop,
 } from 'lucide-react';
 import type { CameraFacingMode } from '../../types/photobooth';
+
+export type FrontFlashMode = 'off' | 'auto' | 'on';
 
 interface ViewfinderSettingsProps {
   isMirrored: boolean;
@@ -23,6 +28,13 @@ interface ViewfinderSettingsProps {
   onToggleOrientation: () => void;
   showGrid: boolean;
   onToggleGrid: () => void;
+  showCropGuide?: boolean;
+  onToggleCropGuide?: () => void;
+  showPoseGhost?: boolean;
+  hasPoseGhostSource?: boolean;
+  onTogglePoseGhost?: () => void;
+  frontFlashMode?: FrontFlashMode;
+  onCycleFrontFlash?: () => void;
   isMuted?: boolean;
   onToggleMute?: () => void;
   boostEnabled?: boolean;
@@ -38,7 +50,7 @@ interface ViewfinderSettingsProps {
 
 /**
  * Collapsed viewfinder settings — single gear button that opens
- * a comfortable labeled menu (Mirror / Front-Back / Wide Frame / Grid).
+ * a comfortable labeled menu (Mirror / Front-Back / Wide Frame / Crop Guide / Pose Ghost / Screen Flash / Grid / Boost / Audio).
  */
 export const ViewfinderSettings: React.FC<ViewfinderSettingsProps> = ({
   isMirrored,
@@ -49,6 +61,13 @@ export const ViewfinderSettings: React.FC<ViewfinderSettingsProps> = ({
   onToggleOrientation,
   showGrid,
   onToggleGrid,
+  showCropGuide,
+  onToggleCropGuide,
+  showPoseGhost,
+  hasPoseGhostSource,
+  onTogglePoseGhost,
+  frontFlashMode,
+  onCycleFrontFlash,
   isMuted,
   onToggleMute,
   boostEnabled,
@@ -104,13 +123,27 @@ export const ViewfinderSettings: React.FC<ViewfinderSettingsProps> = ({
       ? [
           {
             id: 'orient',
-            icon: isLandscape
-              ? <RectangleHorizontal className="w-4 h-4" />
-              : <Smartphone className="w-4 h-4" />,
+            icon: isLandscape ? (
+              <RectangleHorizontal className="w-4 h-4" />
+            ) : (
+              <Smartphone className="w-4 h-4" />
+            ),
             label: 'Wide frame',
             hint: isLandscape ? 'On' : 'Off',
             active: isLandscape,
             action: onToggleOrientation,
+          },
+        ]
+      : []),
+    ...(onToggleCropGuide
+      ? [
+          {
+            id: 'crop-guide',
+            icon: <Crop className="w-4 h-4" />,
+            label: 'Slot crop guide',
+            hint: showCropGuide ? 'On' : 'Off',
+            active: Boolean(showCropGuide),
+            action: onToggleCropGuide,
           },
         ]
       : []),
@@ -122,6 +155,35 @@ export const ViewfinderSettings: React.FC<ViewfinderSettingsProps> = ({
       active: showGrid,
       action: onToggleGrid,
     },
+    ...(hasPoseGhostSource && onTogglePoseGhost
+      ? [
+          {
+            id: 'pose-ghost',
+            icon: <Ghost className="w-4 h-4" />,
+            label: 'Pose ghost',
+            hint: showPoseGhost ? 'On' : 'Off',
+            active: Boolean(showPoseGhost),
+            action: onTogglePoseGhost,
+          },
+        ]
+      : []),
+    ...(cameraFacingMode === 'user' && onCycleFrontFlash
+      ? [
+          {
+            id: 'front-flash',
+            icon: <Zap className="w-4 h-4" />,
+            label: 'Screen flash',
+            hint:
+              frontFlashMode === 'on'
+                ? 'On'
+                : frontFlashMode === 'auto'
+                ? 'Auto'
+                : 'Off',
+            active: frontFlashMode === 'on' || frontFlashMode === 'auto',
+            action: onCycleFrontFlash,
+          },
+        ]
+      : []),
     ...(onToggleBoost
       ? [
           {

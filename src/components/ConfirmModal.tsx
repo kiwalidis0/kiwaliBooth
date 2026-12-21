@@ -62,7 +62,6 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         animate-in fade-in duration-200
       "
       onClick={onCancel}
-      aria-hidden="true"
     >
       <div
         role="alertdialog"

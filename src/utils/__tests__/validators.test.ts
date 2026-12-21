@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isValidHexColor, escapeXml, sanitizeTheme, isSavedBoothSession } from '../validators';
+import { isValidHexColor, isSafeImageUrl, escapeXml, sanitizeTheme, isSavedBoothSession } from '../validators';
 import { DEFAULT_CUSTOM_THEME } from '../../data/templates';
 import type { SavedBoothSession, LayoutId } from '../../types/photobooth';
 
@@ -140,6 +140,59 @@ describe('validators', () => {
       expect(
         isSavedBoothSession({ ...validSession, selectedLayoutIds: ['non-existent-layout' as unknown as LayoutId] })
       ).toBe(false);
+    });
+
+    it('accepts filterIntensity, sticker flipX, and safe customOverlayUrl', () => {
+      const enhanced: SavedBoothSession = {
+        ...validSession,
+        photos: [{ ...validSession.photos[0], filterIntensity: 65 }],
+        stickers: [
+          {
+            id: 'stk-1',
+            emoji: '🎄',
+            x: 100,
+            y: 100,
+            scale: 1,
+            rotation: 0,
+            flipX: true,
+          },
+        ],
+        customOverlayUrl: 'data:image/png;base64,iVBORw0KGgo=',
+      };
+      expect(isSavedBoothSession(enhanced)).toBe(true);
+    });
+
+    it('rejects out-of-range filterIntensity and unsafe customOverlayUrl', () => {
+      expect(
+        isSavedBoothSession({
+          ...validSession,
+          photos: [{ ...validSession.photos[0], filterIntensity: 150 }],
+        })
+      ).toBe(false);
+      expect(
+        isSavedBoothSession({
+          ...validSession,
+          customOverlayUrl: 'http://insecure.example/overlay.png',
+        })
+      ).toBe(false);
+    });
+  });
+
+  describe('isSafeImageUrl', () => {
+    it('accepts safe image schemes', () => {
+      expect(isSafeImageUrl('data:image/png;base64,abc')).toBe(true);
+      expect(isSafeImageUrl('data:image/svg+xml;utf8,<svg/>')).toBe(true);
+      expect(isSafeImageUrl('blob:https://kiwalibooth.app/123')).toBe(true);
+      expect(isSafeImageUrl('https://cdn.example.com/a.png')).toBe(true);
+      expect(isSafeImageUrl('/kiwalibooth.svg')).toBe(true);
+    });
+
+    it('rejects mixed-content http, protocol-relative, and javascript URLs', () => {
+      expect(isSafeImageUrl('http://example.com/a.png')).toBe(false);
+      expect(isSafeImageUrl('//evil.example/a.png')).toBe(false);
+      expect(isSafeImageUrl('javascript:alert(1)')).toBe(false);
+      expect(isSafeImageUrl('')).toBe(false);
+      expect(isSafeImageUrl(null)).toBe(false);
     });
   });
 });

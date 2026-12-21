@@ -278,20 +278,6 @@ export const TEMPLATES: TemplateConfig[] = [
     textColor: '#9D174D',
     accentColor: '#E11D48',
   },
-
-  // ─────────────────────────────────────────────
-  // CUSTOM
-  // ─────────────────────────────────────────────
-  {
-    id: 'custom-canva',
-    name: 'Custom Canva Frame',
-    description: 'Use your own transparent PNG overlay designed in Canva',
-    theme: 'custom',
-    backgroundColor: 'transparent',
-    borderColor: 'transparent',
-    textColor: '#111116',
-    accentColor: '#118AB2',
-  },
 ];
 
 export const DEFAULT_CUSTOM_THEME: TemplateConfig = {
@@ -305,10 +291,32 @@ export const DEFAULT_CUSTOM_THEME: TemplateConfig = {
   accentColor: '#FF6F61',
 };
 
-export const STICKER_PRESETS = [
-  '✨', '💖', '🎀', '⭐', '🌸', '🧸', '🐰', '🍒', '🦋', '🥑', '🕶️', '🔥',
-  '📸', '💌', '🐱', '🍕', '🍰', '🎉', '🥂', '💐', '🍓', '🍭', '🧁', '🌻',
-  '🐣', '🐶', '🦄', '🌈', '⚡', '🌙', '💫', '☀️', '🎈', '🎂', '👑', '💎',
-  '💄', '💋', '✌️', '🫰', '🥰', '🥳', '😎', '🥹', '🫶', '❤️‍🔥', '🤍', '🎬'
+export const HOLIDAY_EMOJI_PRESETS = [
+  '🎄', '🎅', '⛄', '❄️', '🎁', '🦌', '🔔', '🥂', '🎆', '🧣', '🍪', '🕯️',
 ];
+
+export const STICKER_PRESETS = [
+  ...HOLIDAY_EMOJI_PRESETS,
+  '✨', '💖', '🎀', '⭐', '🌸', '🧸', '🐰', '🍒', '🦋', '🥑', '🕶️', '🔥',
+  '📸', '💌', '🐱', '🍕', '🍰', '🎉', '💐', '🍓', '🍭', '🧁', '🌻',
+  '🐣', '🐶', '🦄', '🌈', '⚡', '🌙', '💫', '☀️', '🎈', '🎂', '👑', '💎',
+  '💄', '💋', '✌️', '🫰', '🥰', '🥳', '😎', '🥹', '🫶', '❤️‍🔥', '🤍', '🎬',
+];
+
+export const MEMORY_STAMP_PRESETS = {
+  holiday: [
+    'Merry Christmas!',
+    'Happy 2027!',
+    'Winter Memories',
+    'Cozy Holiday',
+    'Warm Wishes',
+  ],
+  classic: [
+    'Best Night Ever',
+    'Good Times',
+    'Core Memory',
+    'With My Favs',
+    'Say Cheese!',
+  ],
+} as const;
 

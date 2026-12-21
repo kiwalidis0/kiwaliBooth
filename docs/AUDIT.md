@@ -266,7 +266,12 @@ Maintainer decisions: presence feature becomes opt-in with prominent disclosure;
 | L-3 | Resolved | useSafeTimers hook created and integrated into CaptureScreen; timeouts and intervals safely tracked and auto-cleared on unmount/navigation. |
 | L-4 | Resolved | resetBooth resets all session-scoped state; layoutPhotoAssignments and captureOrientation persisted and restored. |
 | L-5 | Resolved | createAnimatedGif returns objectUrl; DownloadScreen explicitly revokes previous and unmounted blob URLs. |
-| Q-4 | Partly resolved | MIT LICENSE added; Vitest test suite added with 21 unit tests covering validation, storage, escaping, and timer hooks. CI and .env rules remain open. |
-| Privacy copy | Resolved | PrivacyModal and landing text rewritten for non-technical readers and aligned with actual behavior. |
+| S-6 | Resolved | Custom PNG/WebP stickers and frame overlays routed through uploadPipeline.ts with type/size limits (10 MB / 15 MB), alpha-preserving PNG downscale, and non-blocking inline notices instead of window.alert(). |
+| S-7 | Resolved | Added isSafeImageUrl guard rejecting http:// mixed content in PhotostripStage, gifEncoder, exportFormats, and session validators. |
+| P-1 | Resolved | Split IndexedDB persistence into separate latest_photos and lightweight latest_meta keys so sticker/stamp edits no longer rewrite photo base64 payloads; memoized BoothContext value and added React.lazy route/feature code-splitting. |
+| Q-3 | Resolved | Replaced window.alert(), direct sticker array mutation, and weak IDs; added Referrer-Policy meta header. |
+| Q-4 | Resolved | MIT LICENSE, expanded Vitest suite, .env* gitignore rules, and GitHub Actions CI workflow (.github/workflows/ci.yml) added. |
+| Q-5 | Partly resolved | Extracted PhotostripStage, useEditorHistory, exportFormats, and p2pTransfer modules to shrink and isolate Studio/Export logic. |
+| Privacy copy | Resolved | PrivacyModal and landing text rewritten for non-technical readers and aligned with actual behavior (including optional P2P QR transfer). |
 
-Open items: S-3, S-4, S-6 to S-9, P-1, Q-2, Q-3, Q-4 (CI/.env), Q-5.
+Open items: S-3 (host CSP headers), S-8 (periodic npm audit), S-9 (optional self-hosted fonts), Q-5 (further CaptureScreen decomposition).

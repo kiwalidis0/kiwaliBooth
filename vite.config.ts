@@ -3,6 +3,26 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/konva') || id.includes('node_modules/react-konva')) {
+            return 'vendor-konva';
+          }
+          if (id.includes('node_modules/gsap') || id.includes('node_modules/@gsap')) {
+            return 'vendor-gsap';
+          }
+          if (id.includes('node_modules/gifenc')) {
+            return 'vendor-gif';
+          }
+          if (id.includes('node_modules/qrcode')) {
+            return 'vendor-qr';
+          }
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({

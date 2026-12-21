@@ -1,18 +1,43 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { BoothProvider } from './context/BoothContext';
 import { useBooth } from './context/useBooth';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { LandingScreen } from './components/LandingScreen';
 import { LayoutSelectScreen } from './components/LayoutSelectScreen';
-import { CaptureScreen } from './components/CaptureScreen';
-import { ReviewScreen } from './components/ReviewScreen';
-import { EditorScreen } from './components/EditorScreen';
-import { DownloadScreen } from './components/DownloadScreen';
-import { PrivacyModal } from './components/PrivacyModal';
 import { SessionRestoreBanner } from './components/SessionRestoreBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { HolidaySnowfall } from './components/HolidaySnowfall';
+import { parseReceiveTokenFromHash } from './utils/p2pTransfer';
+
+// Route-level code-splitting: keep Konva, GSAP camera HUD, GIF encoder & WebRTC out of initial landing bundle
+const CaptureScreen = lazy(() =>
+  import('./components/CaptureScreen').then(m => ({ default: m.CaptureScreen }))
+);
+const ReviewScreen = lazy(() =>
+  import('./components/ReviewScreen').then(m => ({ default: m.ReviewScreen }))
+);
+const EditorScreen = lazy(() =>
+  import('./components/EditorScreen').then(m => ({ default: m.EditorScreen }))
+);
+const DownloadScreen = lazy(() =>
+  import('./components/DownloadScreen').then(m => ({ default: m.DownloadScreen }))
+);
+const PrivacyModal = lazy(() =>
+  import('./components/PrivacyModal').then(m => ({ default: m.PrivacyModal }))
+);
+const ReceiveShareOverlay = lazy(() =>
+  import('./components/ReceiveShareOverlay').then(m => ({ default: m.ReceiveShareOverlay }))
+);
+
+const StepLoadingFallback: React.FC = () => (
+  <div className="flex-1 flex flex-col items-center justify-center py-20 px-4 gap-3">
+    <div className="w-8 h-8 rounded-full border-2 border-theme-primary/30 border-t-theme-primary animate-spin" />
+    <span className="text-xs font-fredoka font-medium text-stone-500 dark:text-stone-400">
+      Loading studio...
+    </span>
+  </div>
+);
 
 interface MainContentProps {
   onOpenPrivacy: () => void;
@@ -24,12 +49,14 @@ const MainContent: React.FC<MainContentProps> = ({ onOpenPrivacy }) => {
   return (
     <main className="flex-1 flex flex-col justify-start">
       <SessionRestoreBanner />
-      {step === 'landing' && <LandingScreen onOpenPrivacy={onOpenPrivacy} />}
-      {step === 'layout' && <LayoutSelectScreen />}
-      {step === 'capture' && <CaptureScreen />}
-      {step === 'review' && <ReviewScreen />}
-      {step === 'editor' && <EditorScreen />}
-      {step === 'download' && <DownloadScreen />}
+      <Suspense fallback={<StepLoadingFallback />}>
+        {step === 'landing' && <LandingScreen onOpenPrivacy={onOpenPrivacy} />}
+        {step === 'layout' && <LayoutSelectScreen />}
+        {step === 'capture' && <CaptureScreen />}
+        {step === 'review' && <ReviewScreen />}
+        {step === 'editor' && <EditorScreen />}
+        {step === 'download' && <DownloadScreen />}
+      </Suspense>
     </main>
   );
 };
@@ -37,6 +64,24 @@ const MainContent: React.FC<MainContentProps> = ({ onOpenPrivacy }) => {
 const AppLayout: React.FC = () => {
   const { step, isHolidayMode } = useBooth();
   const [isPrivacyOpen, setIsPrivacyOpen] = useState<boolean>(false);
+  const [receiveToken, setReceiveToken] = useState<string | null>(() =>
+    typeof window !== 'undefined' ? parseReceiveTokenFromHash(window.location.hash) : null
+  );
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setReceiveToken(parseReceiveTokenFromHash(window.location.hash));
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const handleCloseReceive = () => {
+    setReceiveToken(null);
+    if (typeof window !== 'undefined' && window.location.hash.startsWith('#receive=')) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  };
 
   // Auto-hide the global navbar only during full-screen Capture (all orientations)
   const hideNavbar = step === 'capture';
@@ -59,10 +104,21 @@ const AppLayout: React.FC = () => {
       )}
 
       {/* Privacy Policy Modal */}
-      <PrivacyModal
-        isOpen={isPrivacyOpen}
-        onClose={() => setIsPrivacyOpen(false)}
-      />
+      {isPrivacyOpen && (
+        <Suspense fallback={null}>
+          <PrivacyModal
+            isOpen={isPrivacyOpen}
+            onClose={() => setIsPrivacyOpen(false)}
+          />
+        </Suspense>
+      )}
+
+      {/* Ephemeral P2P QR Transfer Receiver Overlay */}
+      {receiveToken && (
+        <Suspense fallback={null}>
+          <ReceiveShareOverlay roomToken={receiveToken} onClose={handleCloseReceive} />
+        </Suspense>
+      )}
     </div>
   );
 };

@@ -22,7 +22,7 @@ import { playCountdownBeep, playShutterSound } from '../utils/audio';
 import { MOCK_SELFIE_LIST } from '../utils/mockPhotos';
 import { ConfirmModal } from './ConfirmModal';
 import { SnapCircle } from './capture/SnapCircle';
-import { ViewfinderSettings } from './capture/ViewfinderSettings';
+import { ViewfinderSettings, type FrontFlashMode } from './capture/ViewfinderSettings';
 import { FilmStrip } from './capture/FilmStrip';
 import { useLowLightDetector } from '../hooks/useLowLightDetector';
 import { useWakeLock } from '../hooks/useWakeLock';
@@ -96,7 +96,13 @@ export const CaptureScreen: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isMirrored, setIsMirrored] = useState<boolean>(cameraFacingMode === 'user');
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
-  const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string>(() => {
+    try {
+      return localStorage.getItem('kb_lastDeviceId') || '';
+    } catch {
+      return '';
+    }
+  });
 
   // Capture loop state
   const [isCapturing, setIsCapturing] = useState<boolean>(false);
@@ -109,8 +115,12 @@ export const CaptureScreen: React.FC = () => {
 
   const [retryTrigger, setRetryTrigger] = useState<number>(0);
 
-  // --- P0 additions ---
+  // --- P0/P1/P2 viewfinder ergonomics ---
   const [showGrid, setShowGrid] = useState<boolean>(false);
+  const [showCropGuide, setShowCropGuide] = useState<boolean>(true);
+  const [showPoseGhost, setShowPoseGhost] = useState<boolean>(false);
+  const [frontFlashMode, setFrontFlashMode] = useState<FrontFlashMode>('auto');
+  const [screenFlashLit, setScreenFlashLit] = useState<boolean>(false);
   const [countdownDuration, setCountdownDuration] = useState<3 | 5 | 10 | 0>(0);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [timerPickerOpen, setTimerPickerOpen] = useState<boolean>(false);
@@ -173,19 +183,24 @@ export const CaptureScreen: React.FC = () => {
     enabled: hasCameraAccess === true && !lowLightDismissed,
   });
 
-  // Auto-enable software brightening on first low-light detection (user can toggle off)
+  // Auto-enable software brightening for this session on first low-light detection (without sticking permanently in localStorage)
   const autoBoostArmedRef = useRef<boolean>(false);
   useEffect(() => {
     if (isLowLight && !autoBoostArmedRef.current && !lowLightDismissed) {
       autoBoostArmedRef.current = true;
       setBoostEnabled(true);
-      try {
-        localStorage.setItem('kb_lowLightBoost', 'true');
-      } catch {
-        // ignore storage errors
-      }
     }
   }, [isLowLight, lowLightDismissed]);
+
+  const handleCycleFrontFlash = useCallback(() => {
+    setFrontFlashMode(prev => (prev === 'auto' ? 'on' : prev === 'on' ? 'off' : 'auto'));
+  }, []);
+
+  // Active layout slot aspect ratio for WYSIWYG crop-safe guide inside the viewfinder
+  const primarySlot = layout?.slots?.[0];
+  const slotAspectCss = primarySlot ? `${primarySlot.width} / ${primarySlot.height}` : '500 / 370';
+  const lastCapturedPhoto = photos.length > 0 ? photos[photos.length - 1] : null;
+  const liveVideoFilter = boostEnabled ? 'brightness(1.22) contrast(1.05)' : undefined;
 
   const handleToggleBoost = () => {
     setBoostEnabled(prev => {
@@ -266,9 +281,19 @@ export const CaptureScreen: React.FC = () => {
         }
       } catch (err: unknown) {
         if (isCancelled) return;
+        const error = err as Error;
+        // If persisted deviceId is no longer plugged in, fall back gracefully to facingMode
+        if (selectedDeviceId && (error.name === 'OverconstrainedError' || error.name === 'NotFoundError')) {
+          try {
+            localStorage.removeItem('kb_lastDeviceId');
+          } catch {
+            // ignore
+          }
+          setSelectedDeviceId('');
+          return;
+        }
         console.warn('Camera access error:', err);
         setHasCameraAccess(false);
-        const error = err as Error;
         setErrorMessage(
           error.name === 'NotAllowedError'
             ? 'Camera access was denied. You can upload photos from your device or use sample photos.'
@@ -301,7 +326,7 @@ export const CaptureScreen: React.FC = () => {
     { dependencies: [countdown], scope: containerRef }
   );
 
-  const captureFrame = useCallback((): string | null => {
+  const captureFrame = useCallback((): { dataUrl: string; width: number; height: number } | null => {
     const video = videoRef.current;
     if (!video || video.videoWidth === 0 || video.videoHeight === 0) return null;
 
@@ -315,11 +340,9 @@ export const CaptureScreen: React.FC = () => {
     let sH = video.videoHeight;
 
     if (videoAspect > targetAspect) {
-      // Sensor is wider than target frame — crop left/right symmetrically
       sW = Math.round(video.videoHeight * targetAspect);
       sX = Math.round((video.videoWidth - sW) / 2);
     } else {
-      // Sensor is taller than target frame — crop top/bottom symmetrically
       sH = Math.round(video.videoWidth / targetAspect);
       sY = Math.round((video.videoHeight - sH) / 2);
     }
@@ -334,51 +357,69 @@ export const CaptureScreen: React.FC = () => {
       ctx.translate(canvas.width, 0);
       ctx.scale(-1, 1);
     }
-    // Software brightening — actually lands in the saved file.
     if (boostEnabled) {
       ctx.filter = 'brightness(1.22) contrast(1.05)';
     }
     ctx.drawImage(video, sX, sY, sW, sH, 0, 0, sW, sH);
     ctx.filter = 'none';
 
-    return canvas.toDataURL('image/jpeg', 0.95);
+    return {
+      dataUrl: canvas.toDataURL('image/jpeg', 0.95),
+      width: sW,
+      height: sH,
+    };
   }, [isMirrored, boostEnabled, isLandscape]);
 
   /**
    * Synchronized deliberate camera flash sequence:
-   * 1. Shutter sound plays & white flash begins
-   * 2. Peak illumination holds briefly (~70ms) while frame is sampled from camera sensor
-   * 3. Photo is recorded into application state
+   * 1. Optional front screen-flash pre-illumination pulse (300ms warm white screen fill)
+   * 2. Shutter sound plays & peak white flash holds briefly while frame is sampled
+   * 3. Photo is recorded with actual sensor crop dimensions
    * 4. Flash smoothly fades out
    */
   const executeSynchronizedCapture = useCallback(async (targetSlot: number): Promise<string> => {
+    const useFrontScreenFlash =
+      hasCameraAccess === true &&
+      cameraFacingMode === 'user' &&
+      (frontFlashMode === 'on' || (frontFlashMode === 'auto' && isLowLight));
+
+    if (useFrontScreenFlash) {
+      setScreenFlashLit(true);
+      await new Promise<void>(resolve => {
+        safeTimeout(resolve, 300);
+      });
+    }
+
     playShutterSound();
     setShowFlash(true);
 
     // Peak illumination delay
-    await new Promise(r => setTimeout(r, 70));
+    await new Promise<void>(resolve => {
+      safeTimeout(resolve, 70);
+    });
 
-    let dataUrl: string | null = null;
+    let captured: { dataUrl: string; width: number; height: number } | null = null;
     if (hasCameraAccess) {
-      dataUrl = captureFrame();
-    }
-    if (!dataUrl) {
-      dataUrl = MOCK_SELFIE_LIST[targetSlot % MOCK_SELFIE_LIST.length];
+      captured = captureFrame();
     }
 
-    const finalUrl = dataUrl || MOCK_SELFIE_LIST[targetSlot % MOCK_SELFIE_LIST.length];
+    const fallbackUrl = MOCK_SELFIE_LIST[targetSlot % MOCK_SELFIE_LIST.length];
+    const finalUrl = captured?.dataUrl || fallbackUrl;
+    const origW = captured?.width || 600;
+    const origH = captured?.height || 450;
 
     const newPhoto: CapturedPhoto = {
       id: `photo-${Date.now()}-${targetSlot}`,
       slotIndex: targetSlot,
       dataUrl: finalUrl,
       filter: 'normal',
+      filterIntensity: 100,
       x: 0,
       y: 0,
       scale: 1,
       rotation: 0,
-      originalWidth: 800,
-      originalHeight: 600,
+      originalWidth: origW,
+      originalHeight: origH,
     };
 
     setPhotos(prev => {
@@ -390,10 +431,13 @@ export const CaptureScreen: React.FC = () => {
     safeTimeout(() => setCaptureBadge(null), 1200);
 
     // Smooth flash fadeout
-    safeTimeout(() => setShowFlash(false), 240);
+    safeTimeout(() => {
+      setShowFlash(false);
+      setScreenFlashLit(false);
+    }, 240);
 
     return finalUrl;
-  }, [hasCameraAccess, captureFrame, setPhotos, safeTimeout]);
+  }, [hasCameraAccess, cameraFacingMode, frontFlashMode, isLowLight, captureFrame, setPhotos, safeTimeout]);
 
   const handleManualSnap = useCallback(async () => {
     await executeSynchronizedCapture(currentSlotTarget);
@@ -402,14 +446,25 @@ export const CaptureScreen: React.FC = () => {
       setRetakeIndex(null);
       setStep('review');
     } else {
-      const nextSlot = currentSlotTarget + 1;
-      if (nextSlot >= shotsCount) {
+      // Smart slot advancement: jump to the next unfilled slot, or proceed to Review if all filled
+      const filledSet = new Set(photos.map(p => p.slotIndex));
+      filledSet.add(currentSlotTarget);
+
+      if (filledSet.size >= shotsCount) {
         safeTimeout(() => setStep('review'), 550);
       } else {
-        setCurrentSlotTarget(nextSlot);
+        let nextSlot = -1;
+        for (let offset = 1; offset <= shotsCount; offset++) {
+          const candidate = (currentSlotTarget + offset) % shotsCount;
+          if (!filledSet.has(candidate)) {
+            nextSlot = candidate;
+            break;
+          }
+        }
+        setCurrentSlotTarget(nextSlot >= 0 ? nextSlot : (currentSlotTarget + 1) % shotsCount);
       }
     }
-  }, [currentSlotTarget, executeSynchronizedCapture, retakeIndex, setRetakeIndex, setStep, shotsCount, safeTimeout]);
+  }, [currentSlotTarget, executeSynchronizedCapture, retakeIndex, setRetakeIndex, setStep, shotsCount, photos, safeTimeout]);
 
   const handleShutterClick = useCallback(() => {
     if (isCapturing) return;
@@ -728,9 +783,9 @@ export const CaptureScreen: React.FC = () => {
   if (isSplitConsole) {
     return (
       <>
-        {/* Screen Flash Overlay */}
-        {showFlash && (
-          <div className="fixed inset-0 z-50 bg-white pointer-events-none transition-opacity duration-200" />
+        {/* Screen Flash / Pre-Illumination Overlay */}
+        {(showFlash || screenFlashLit) && (
+          <div className="fixed inset-0 z-50 bg-[#FFFDF8] pointer-events-none transition-opacity duration-150" />
         )}
 
         {/* Floating feedback / warning toasts */}
@@ -862,6 +917,13 @@ export const CaptureScreen: React.FC = () => {
                   onToggleOrientation={handleToggleOrientation}
                   showGrid={showGrid}
                   onToggleGrid={() => setShowGrid(p => !p)}
+                  showCropGuide={showCropGuide}
+                  onToggleCropGuide={() => setShowCropGuide(p => !p)}
+                  showPoseGhost={showPoseGhost}
+                  hasPoseGhostSource={Boolean(lastCapturedPhoto)}
+                  onTogglePoseGhost={() => setShowPoseGhost(p => !p)}
+                  frontFlashMode={frontFlashMode}
+                  onCycleFrontFlash={handleCycleFrontFlash}
                   isMuted={isMuted}
                   onToggleMute={toggleMute}
                   boostEnabled={boostEnabled}
@@ -892,7 +954,32 @@ export const CaptureScreen: React.FC = () => {
                 className={`w-full h-full object-cover transition-transform duration-200 ${
                   isMirrored ? 'scale-x-[-1]' : ''
                 } ${hasCameraAccess === false ? 'hidden' : 'block'}`}
+                style={{ filter: liveVideoFilter }}
               />
+
+              {/* Pose Ghost Overlay (previous shot at 25% opacity for pose alignment) */}
+              {showPoseGhost && lastCapturedPhoto && hasCameraAccess !== false && (
+                <img
+                  src={lastCapturedPhoto.dataUrl}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-25 z-[9] select-none"
+                />
+              )}
+
+              {/* WYSIWYG Slot Crop-Safe Frame Guide */}
+              {showCropGuide && hasCameraAccess !== false && (
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center z-10 p-3">
+                  <div
+                    className="w-full max-h-full border border-dashed border-white/55 rounded-lg shadow-[0_0_0_9999px_rgba(0,0,0,0.22)] relative"
+                    style={{ aspectRatio: slotAspectCss }}
+                  >
+                    <span className="absolute -top-4 left-1/2 -translate-x-1/2 text-[9px] font-fredoka uppercase tracking-wider text-white/75 bg-black/55 px-1.5 py-0.5 rounded whitespace-nowrap">
+                      {layout?.name || 'Slot'} crop area
+                    </span>
+                  </div>
+                </div>
+              )}
 
               {/* Subtle Cinematic Vignette */}
               <div
@@ -1120,8 +1207,8 @@ export const CaptureScreen: React.FC = () => {
   if (isMobile && !isSplitConsole) {
     return (
       <>
-        {showFlash && (
-          <div className="fixed inset-0 z-50 bg-white pointer-events-none transition-opacity duration-200" />
+        {(showFlash || screenFlashLit) && (
+          <div className="fixed inset-0 z-50 bg-[#FFFDF8] pointer-events-none transition-opacity duration-150" />
         )}
 
         {uploadFeedback && (
@@ -1211,6 +1298,13 @@ export const CaptureScreen: React.FC = () => {
                 onToggleOrientation={handleToggleOrientation}
                 showGrid={showGrid}
                 onToggleGrid={() => setShowGrid(p => !p)}
+                showCropGuide={showCropGuide}
+                onToggleCropGuide={() => setShowCropGuide(p => !p)}
+                showPoseGhost={showPoseGhost}
+                hasPoseGhostSource={Boolean(lastCapturedPhoto)}
+                onTogglePoseGhost={() => setShowPoseGhost(p => !p)}
+                frontFlashMode={frontFlashMode}
+                onCycleFrontFlash={handleCycleFrontFlash}
                 isMuted={isMuted}
                 onToggleMute={toggleMute}
                 boostEnabled={boostEnabled}
@@ -1287,8 +1381,32 @@ export const CaptureScreen: React.FC = () => {
                 className={`w-full h-full object-cover transition-transform duration-300 ${
                   isMirrored ? 'scale-x-[-1]' : ''
                 } ${hasCameraAccess === false ? 'hidden' : 'block'}`}
-                style={{ filter: boostEnabled ? 'brightness(1.32) contrast(1.06)' : undefined }}
+                style={{ filter: liveVideoFilter }}
               />
+
+              {/* Pose Ghost Overlay (previous shot at 25% opacity) */}
+              {showPoseGhost && lastCapturedPhoto && hasCameraAccess !== false && (
+                <img
+                  src={lastCapturedPhoto.dataUrl}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-25 z-[9] select-none"
+                />
+              )}
+
+              {/* WYSIWYG Slot Crop-Safe Frame Guide */}
+              {showCropGuide && hasCameraAccess !== false && (
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center z-10 px-2">
+                  <div
+                    className="w-full max-h-full border border-dashed border-white/60 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.28)] relative"
+                    style={{ aspectRatio: slotAspectCss }}
+                  >
+                    <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[9px] font-fredoka uppercase tracking-wider text-white/80 bg-black/55 px-2 py-0.5 rounded-full whitespace-nowrap">
+                      {layout?.name || 'Frame'} crop area
+                    </span>
+                  </div>
+                </div>
+              )}
 
               {/* Subtle Viewfinder Corner Brackets */}
               <div aria-hidden className="absolute inset-0 pointer-events-none z-10 p-4">
@@ -1315,9 +1433,9 @@ export const CaptureScreen: React.FC = () => {
                 </div>
               )}
 
-              {/* Low-light / Torch Floating Pills inside Viewfinder */}
-              {(isLowLight || hasTorch) && (
-                <div className="absolute bottom-3 left-3 z-20 flex items-center gap-2">
+              {/* Low-light / Torch / Auto-Shoot Floating Pills inside Portrait Viewfinder */}
+              <div className="absolute bottom-3 inset-x-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
+                <div className="flex items-center gap-2 pointer-events-auto">
                   {isLowLight && (
                     <button
                       onClick={handleToggleBoost}
@@ -1345,7 +1463,19 @@ export const CaptureScreen: React.FC = () => {
                     </button>
                   )}
                 </div>
-              )}
+
+                {shotsCount > 1 && retakeIndex === null && hasCameraAccess !== false && (
+                  <button
+                    type="button"
+                    onClick={startCountdownSequence}
+                    disabled={isCapturing}
+                    className="pointer-events-auto h-9 px-3 rounded-full bg-black/60 hover:bg-black/75 border border-white/20 text-white text-xs font-fredoka font-semibold flex items-center gap-1.5 backdrop-blur-md cursor-pointer active:scale-95 disabled:opacity-40"
+                  >
+                    <Play className="w-3 h-3 fill-theme-primary text-theme-primary" />
+                    <span>Auto {shotsCount}×</span>
+                  </button>
+                )}
+              </div>
 
               {/* Capture Status Badge */}
               {captureBadge && (
@@ -1484,9 +1614,9 @@ export const CaptureScreen: React.FC = () => {
           isLandscape ? 'max-w-4xl' : 'max-w-3xl'
         }`}
       >
-        {/* Screen Flash Overlay */}
-        {showFlash && (
-          <div className="fixed inset-0 z-50 bg-white pointer-events-none camera-flash" />
+        {/* Screen Flash / Pre-Illumination Overlay */}
+        {(showFlash || screenFlashLit) && (
+          <div className="fixed inset-0 z-50 bg-[#FFFDF8] pointer-events-none camera-flash" />
         )}
 
         {/* Top Header bar with clean back button */}
@@ -1655,7 +1785,32 @@ export const CaptureScreen: React.FC = () => {
             className={`w-full h-full object-cover transition-transform duration-200 ${
               isMirrored ? 'scale-x-[-1]' : ''
             } ${hasCameraAccess === false ? 'hidden' : 'block'}`}
+            style={{ filter: liveVideoFilter }}
           />
+
+          {/* Pose Ghost Overlay (previous shot at 25% opacity for pose alignment) */}
+          {showPoseGhost && lastCapturedPhoto && hasCameraAccess !== false && (
+            <img
+              src={lastCapturedPhoto.dataUrl}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-25 z-[9] select-none"
+            />
+          )}
+
+          {/* WYSIWYG Slot Crop-Safe Frame Guide */}
+          {showCropGuide && hasCameraAccess !== false && (
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center z-10 p-4">
+              <div
+                className="w-full max-h-full border border-dashed border-white/55 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.22)] relative"
+                style={{ aspectRatio: slotAspectCss }}
+              >
+                <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[9px] font-fredoka uppercase tracking-wider text-white/80 bg-black/55 px-2 py-0.5 rounded-full whitespace-nowrap">
+                  {layout?.name || 'Slot'} crop area
+                </span>
+              </div>
+            </div>
+          )}
 
           {/* Camera Error / Fallback Banner */}
           {hasCameraAccess === false && (
@@ -1724,6 +1879,13 @@ export const CaptureScreen: React.FC = () => {
                 onToggleOrientation={handleToggleOrientation}
                 showGrid={showGrid}
                 onToggleGrid={() => setShowGrid(p => !p)}
+                showCropGuide={showCropGuide}
+                onToggleCropGuide={() => setShowCropGuide(p => !p)}
+                showPoseGhost={showPoseGhost}
+                hasPoseGhostSource={Boolean(lastCapturedPhoto)}
+                onTogglePoseGhost={() => setShowPoseGhost(p => !p)}
+                frontFlashMode={frontFlashMode}
+                onCycleFrontFlash={handleCycleFrontFlash}
                 isMuted={isMuted}
                 onToggleMute={toggleMute}
                 boostEnabled={boostEnabled}

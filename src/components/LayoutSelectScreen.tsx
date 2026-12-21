@@ -11,12 +11,15 @@ import {
   Snowflake,
   ChevronLeft,
   ChevronRight,
+  Upload,
+  Trash2,
 } from 'lucide-react';
 import { useBooth } from '../context/useBooth';
 import { LAYOUT_LIST, LAYOUTS } from '../data/layouts';
 import { TEMPLATES } from '../data/templates';
 import { isHolidaySeason } from '../utils/season';
 import { generateTemplateOverlaySvg } from '../utils/templateGenerator';
+import { processCustomFrameOverlay } from '../utils/uploadPipeline';
 import { CustomThemeModal } from './CustomThemeModal';
 import type { LayoutId, TemplateConfig } from '../types/photobooth';
 
@@ -45,9 +48,13 @@ export const LayoutSelectScreen: React.FC = () => {
     setStep,
     isLaunchReady,
     isHolidayMode,
+    customOverlayUrl,
+    setCustomOverlayUrl,
   } = useBooth();
 
   const [showCustomThemeModal, setShowCustomThemeModal] = useState<boolean>(false);
+  const [overlayNotice, setOverlayNotice] = useState<string | null>(null);
+  const overlayInputRef = useRef<HTMLInputElement>(null);
   const [themeFilter, setThemeFilter] = useState<ThemeFilter>('all');
   const carouselRef = useRef<HTMLDivElement>(null);
   const themeSectionRef = useRef<HTMLDivElement>(null);
@@ -138,6 +145,24 @@ export const LayoutSelectScreen: React.FC = () => {
     selectedTemplateId === 'custom'
       ? customTheme.name
       : TEMPLATES.find(t => t.id === selectedTemplateId)?.name || 'Classic White';
+
+  const handleOverlayUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setOverlayNotice(null);
+    try {
+      const result = await processCustomFrameOverlay(file);
+      setCustomOverlayUrl(result.dataUrl);
+      if (result.warnings.length > 0) {
+        setOverlayNotice(result.warnings[0]);
+      }
+    } catch (err) {
+      setOverlayNotice(err instanceof Error ? err.message : 'Failed to load PNG overlay.');
+    }
+  };
+
+  const primarySelectedLayout = selectedLayoutIds[0] ? LAYOUTS[selectedLayoutIds[0]] : LAYOUTS.classic4;
 
   return (
     <div className="py-6 sm:py-8 px-4 max-w-4xl mx-auto w-full space-y-6 sm:space-y-8 pb-28 sm:pb-8">
@@ -567,24 +592,73 @@ export const LayoutSelectScreen: React.FC = () => {
         </p>
       </div>
 
-      {/* Section 3: Canva Frame Overlay (Coming Soon) */}
-      <div className="bg-stone-50/70 dark:bg-stone-900/50 rounded-2xl border border-dashed border-stone-300 dark:border-stone-800 p-3.5 sm:p-4">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-stone-200/80 dark:bg-stone-800 flex items-center justify-center text-stone-500 flex-shrink-0">
-            <Lock className="w-4 h-4 text-stone-500" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-fredoka font-semibold text-sm text-stone-800 dark:text-stone-200 whitespace-nowrap">
-                Canva Frame Overlay
-              </span>
-              <span className="text-[10px] font-sans font-medium px-2.5 py-0.5 rounded-full bg-stone-200/80 dark:bg-stone-800 text-stone-600 dark:text-stone-400 border border-stone-300/80 dark:border-stone-700 whitespace-nowrap flex-shrink-0">
-                Coming Soon
-              </span>
+      {/* Section 3: Custom Transparent PNG / Canva Frame Overlay */}
+      <div
+        className={`bg-stone-50/70 dark:bg-stone-900/50 rounded-2xl border border-dashed border-stone-300 dark:border-stone-700 p-3.5 sm:p-4 transition-opacity ${
+          isThemeLocked ? 'opacity-50 pointer-events-none select-none' : ''
+        }`}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            {customOverlayUrl ? (
+              <div className="w-10 h-14 rounded-lg bg-white dark:bg-stone-800 border border-theme-primary/50 overflow-hidden flex items-center justify-center shrink-0">
+                <img
+                  src={customOverlayUrl}
+                  alt="Custom frame overlay preview"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            ) : (
+              <div className="w-9 h-9 rounded-xl bg-theme-soft/50 dark:bg-stone-800 flex items-center justify-center text-theme-primary flex-shrink-0">
+                <Upload className="w-4 h-4" />
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-fredoka font-semibold text-sm text-stone-800 dark:text-stone-100 whitespace-nowrap">
+                  Custom PNG / Canva Frame Overlay
+                </span>
+                <span className="text-[10px] font-sans font-semibold px-2 py-0.5 rounded-full bg-theme-soft/60 dark:bg-stone-800 text-theme-primary border border-theme-primary/30 whitespace-nowrap flex-shrink-0">
+                  {customOverlayUrl ? 'Active' : 'Optional'}
+                </span>
+              </div>
+              <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 font-sans">
+                Upload a transparent PNG designed for {primarySelectedLayout.width}×{primarySelectedLayout.height}px ({primarySelectedLayout.name}). Layers cleanly over your strip in Studio.
+              </p>
+              {overlayNotice && (
+                <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-1 font-medium">
+                  {overlayNotice}
+                </p>
+              )}
             </div>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 font-sans">
-              Upload your custom transparent Canva frames in an upcoming update.
-            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {customOverlayUrl && (
+              <button
+                type="button"
+                onClick={() => setCustomOverlayUrl(null)}
+                className="min-h-[38px] px-3 rounded-xl border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-medium flex items-center gap-1 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Remove</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => overlayInputRef.current?.click()}
+              className="min-h-[38px] soft-btn-secondary text-xs py-2 px-3.5 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5 text-theme-primary" />
+              <span>{customOverlayUrl ? 'Change PNG' : 'Upload PNG'}</span>
+            </button>
+            <input
+              ref={overlayInputRef}
+              type="file"
+              accept="image/png,image/webp"
+              onChange={handleOverlayUpload}
+              className="hidden"
+            />
           </div>
         </div>
       </div>

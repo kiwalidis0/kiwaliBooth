@@ -38,8 +38,8 @@ export const SessionRestoreBanner: React.FC = () => {
         <div className="p-4">
           {/* Row 1: identity left, photo proof right */}
           <div className="flex items-center gap-3.5">
-            {/* Soft pink/coral squircle icon */}
-            <div className="w-11 h-11 rounded-2xl bg-rose-400 dark:bg-rose-500 text-white flex items-center justify-center shrink-0">
+            {/* Themed squircle icon */}
+            <div className="w-11 h-11 rounded-2xl bg-theme-primary text-white flex items-center justify-center shrink-0">
               <History className="w-5 h-5 stroke-[2.5]" />
             </div>
             
@@ -85,7 +85,7 @@ export const SessionRestoreBanner: React.FC = () => {
             </button>
             <button
               onClick={restoreSession}
-              className="flex-[2] min-h-[42px] bg-rose-400 hover:bg-rose-500 dark:bg-rose-500 dark:hover:bg-rose-600 text-white rounded-xl text-[13.5px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98]"
+              className="flex-[2] min-h-[42px] bg-theme-primary hover:bg-theme-hover text-white rounded-xl text-[13.5px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98]"
             >
               <span>Resume session</span>
               <ArrowRight className="w-4 h-4" />

@@ -15,6 +15,7 @@ import {
   Timer,
   ImagePlus,
   AlertTriangle,
+  X,
 } from 'lucide-react';
 import { useBooth } from '../context/useBooth';
 import { LAYOUTS } from '../data/layouts';
@@ -1129,9 +1130,10 @@ export const CaptureScreen: React.FC = () => {
                     </span>
                     <button
                       onClick={() => setTimerPickerOpen(false)}
-                      className="text-white/50 hover:text-white text-xs p-0.5 cursor-pointer leading-none"
+                      aria-label="Close timer menu"
+                      className="text-white/50 hover:text-white p-0.5 cursor-pointer flex items-center justify-center"
                     >
-                      ✕
+                      <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
@@ -1331,7 +1333,7 @@ export const CaptureScreen: React.FC = () => {
                       className="w-7 h-7 flex items-center justify-center text-white/60 hover:text-white cursor-pointer"
                       aria-label="Close timer menu"
                     >
-                      ✕
+                      <X className="w-4 h-4" />
                     </button>
                   </div>
 

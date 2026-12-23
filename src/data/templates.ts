@@ -291,18 +291,6 @@ export const DEFAULT_CUSTOM_THEME: TemplateConfig = {
   accentColor: '#FF6F61',
 };
 
-export const HOLIDAY_EMOJI_PRESETS = [
-  '🎄', '🎅', '⛄', '❄️', '🎁', '🦌', '🔔', '🥂', '🎆', '🧣', '🍪', '🕯️',
-];
-
-export const STICKER_PRESETS = [
-  ...HOLIDAY_EMOJI_PRESETS,
-  '✨', '💖', '🎀', '⭐', '🌸', '🧸', '🐰', '🍒', '🦋', '🥑', '🕶️', '🔥',
-  '📸', '💌', '🐱', '🍕', '🍰', '🎉', '💐', '🍓', '🍭', '🧁', '🌻',
-  '🐣', '🐶', '🦄', '🌈', '⚡', '🌙', '💫', '☀️', '🎈', '🎂', '👑', '💎',
-  '💄', '💋', '✌️', '🫰', '🥰', '🥳', '😎', '🥹', '🫶', '❤️‍🔥', '🤍', '🎬',
-];
-
 export const MEMORY_STAMP_PRESETS = {
   holiday: [
     'Merry Christmas!',

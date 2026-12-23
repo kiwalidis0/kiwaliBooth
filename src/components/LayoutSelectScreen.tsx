@@ -169,8 +169,9 @@ export const LayoutSelectScreen: React.FC = () => {
       {/* Header */}
       <div>
         <button
+          type="button"
           onClick={() => setStep('landing')}
-          className="hidden sm:inline-flex items-center gap-1 text-xs text-black dark:text-stone-300 hover:text-theme-primary mb-2 cursor-pointer transition-colors"
+          className="hidden sm:inline-flex items-center gap-1 text-xs text-black dark:text-stone-300 hover:text-theme-primary mb-2 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary rounded-md"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Home</span>
@@ -210,10 +211,12 @@ export const LayoutSelectScreen: React.FC = () => {
           {LAYOUT_LIST.map((layout) => {
             const isSelected = selectedLayoutIds.includes(layout.id as LayoutId);
             return (
-              <div
+              <button
                 key={layout.id}
+                type="button"
+                aria-pressed={isSelected}
                 onClick={() => toggleLayoutId(layout.id as LayoutId)}
-                className={`p-3.5 rounded-2xl bg-white dark:bg-stone-900 border-2 transition-all flex flex-col justify-between text-left cursor-pointer relative ${
+                className={`p-3.5 rounded-2xl bg-white dark:bg-stone-900 border-2 transition-colors flex flex-col justify-between text-left cursor-pointer relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-stone-950 ${
                   isSelected
                     ? 'border-theme-primary bg-theme-soft/20 dark:bg-stone-800/40 ring-2 ring-theme-primary/30'
                     : 'border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700'
@@ -222,7 +225,7 @@ export const LayoutSelectScreen: React.FC = () => {
                 {/* Multi-select check badge */}
                 <div className="absolute top-2.5 right-2.5 z-10">
                   <div
-                    className={`w-5 h-5 rounded-full flex items-center justify-center transition-all ${
+                    className={`w-5 h-5 rounded-full flex items-center justify-center transition-colors ${
                       isSelected
                         ? 'bg-theme-primary text-white ring-2 ring-white dark:ring-stone-900'
                         : 'border-2 border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800'
@@ -234,14 +237,14 @@ export const LayoutSelectScreen: React.FC = () => {
 
                 {/* Mini Strip Representation with Clear Checkmarks on Selected Frames */}
                 <div
-                  className={`h-28 mb-3 rounded-xl flex items-center justify-center p-2 border transition-all ${
+                  className={`h-28 w-full mb-3 rounded-xl flex items-center justify-center p-2 border transition-colors ${
                     isSelected
                       ? 'bg-theme-soft/25 border-theme-primary/30'
                       : 'bg-stone-50 dark:bg-stone-800 border-stone-100 dark:border-stone-700'
                   }`}
                 >
                   <div
-                    className={`bg-white dark:bg-stone-900 rounded p-1 flex flex-col gap-1 items-center justify-center transition-all ${
+                    className={`bg-white dark:bg-stone-900 rounded p-1 flex flex-col gap-1 items-center justify-center transition-colors ${
                       layout.id === 'single' ? 'w-16 h-20' : 'w-12 h-24'
                     } ${
                       isSelected
@@ -252,7 +255,7 @@ export const LayoutSelectScreen: React.FC = () => {
                     {layout.slots.map((_, i) => (
                       <div
                         key={i}
-                        className={`w-full rounded-[2px] flex-1 flex items-center justify-center gap-1 text-[8px] font-fredoka font-semibold transition-all ${
+                        className={`w-full rounded-[2px] flex-1 flex items-center justify-center gap-1 text-[8px] font-fredoka font-semibold tabular-nums transition-colors ${
                           isSelected
                             ? 'bg-theme-soft/60 text-theme-primary border border-theme-primary/30 dark:bg-stone-800 dark:text-theme-primary'
                             : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
@@ -271,15 +274,15 @@ export const LayoutSelectScreen: React.FC = () => {
                   </div>
                 </div>
 
-                <div>
+                <div className="w-full">
                   <span className={`font-fredoka font-semibold text-sm block ${isSelected ? 'text-theme-primary' : 'text-black dark:text-white'}`}>
                     {layout.name}
                   </span>
-                  <p className="text-[11px] text-black dark:text-stone-300 mt-0.5">
+                  <p className="text-[11px] text-black dark:text-stone-300 mt-0.5 tabular-nums">
                     {layout.shotsCount} {layout.shotsCount === 1 ? 'Cut' : 'Cuts'}
                   </p>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -394,19 +397,22 @@ export const LayoutSelectScreen: React.FC = () => {
                 : '#FFFFFF';
 
             return (
-              <div
+              <button
                 key={tmpl.id}
+                type="button"
+                disabled={isThemeLocked}
+                aria-pressed={isSelected}
                 onClick={() => !isThemeLocked && setSelectedTemplateId(tmpl.id)}
-                className={`w-[66vw] min-w-[216px] max-w-[250px] shrink-0 snap-center sm:w-auto sm:min-w-0 sm:max-w-none p-3.5 rounded-2xl bg-white dark:bg-stone-900 border-2 transition-all flex flex-col justify-between text-left cursor-pointer relative ${
+                className={`w-[66vw] min-w-[216px] max-w-[250px] shrink-0 snap-center sm:w-auto sm:min-w-0 sm:max-w-none p-3.5 rounded-2xl bg-white dark:bg-stone-900 border-2 transition-colors flex flex-col justify-between text-left cursor-pointer relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-stone-950 ${
                   isSelected
                     ? 'border-theme-primary bg-theme-soft/20 dark:bg-stone-800/40 ring-2 ring-theme-primary/30'
                     : 'border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700'
                 }`}
               >
                 {/* Larger True WYSIWYG Vertical Photostrip Preview (exact 3:5 aspect ratio matching LAYOUTS.double) */}
-                <div className="h-64 sm:h-56 lg:h-60 rounded-xl p-2.5 mb-2.5 flex items-center justify-center bg-stone-50/80 dark:bg-stone-800/50 border border-stone-100 dark:border-stone-800 overflow-hidden relative">
+                <div className="h-64 w-full sm:h-56 lg:h-60 rounded-xl p-2.5 mb-2.5 flex items-center justify-center bg-stone-50/80 dark:bg-stone-800/50 border border-stone-100 dark:border-stone-800 overflow-hidden relative">
                   <div
-                    className={`h-full aspect-[3/5] rounded-md shadow-xs overflow-hidden relative transition-transform duration-200 ${
+                    className={`h-full aspect-[3/5] rounded-md shadow-xs overflow-hidden relative ${
                       isDarkStock ? 'ring-1 ring-stone-700/70' : 'ring-1 ring-stone-200/80 dark:ring-stone-700/60'
                     }`}
                     style={{
@@ -456,6 +462,8 @@ export const LayoutSelectScreen: React.FC = () => {
                         src={previewOverlayUrl}
                         alt=""
                         aria-hidden="true"
+                        width={600}
+                        height={1000}
                         className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
                       />
                     )}
@@ -463,7 +471,7 @@ export const LayoutSelectScreen: React.FC = () => {
                 </div>
 
                 {/* Details Footer */}
-                <div className="flex items-center justify-between gap-1.5 pt-0.5">
+                <div className="w-full flex items-center justify-between gap-1.5 pt-0.5">
                   <div className="min-w-0">
                     <div className={`font-semibold text-[13px] leading-snug truncate ${isSelected ? 'text-theme-primary' : 'text-black dark:text-white'}`}>
                       {tmpl.name}
@@ -481,7 +489,7 @@ export const LayoutSelectScreen: React.FC = () => {
                     )}
                   </div>
                 </div>
-              </div>
+              </button>
             );
           })}
 
@@ -490,11 +498,21 @@ export const LayoutSelectScreen: React.FC = () => {
             const isSelected = selectedTemplateId === 'custom';
             return (
               <div
+                role="button"
+                tabIndex={isThemeLocked ? -1 : 0}
+                aria-pressed={isSelected}
                 onClick={() => {
                   if (isThemeLocked) return;
                   setSelectedTemplateId('custom');
                 }}
-                className={`w-[66vw] min-w-[216px] max-w-[250px] shrink-0 snap-center sm:w-auto sm:min-w-0 sm:max-w-none p-3.5 rounded-2xl bg-white dark:bg-stone-900 border-2 transition-all flex flex-col justify-between text-left cursor-pointer relative ${
+                onKeyDown={(e) => {
+                  if (isThemeLocked) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedTemplateId('custom');
+                  }
+                }}
+                className={`w-[66vw] min-w-[216px] max-w-[250px] shrink-0 snap-center sm:w-auto sm:min-w-0 sm:max-w-none p-3.5 rounded-2xl bg-white dark:bg-stone-900 border-2 transition-colors flex flex-col justify-between text-left cursor-pointer relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-stone-950 ${
                   isSelected
                     ? 'border-theme-primary bg-theme-soft/20 dark:bg-stone-800/40 ring-2 ring-theme-primary/30'
                     : 'border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700'
@@ -570,13 +588,14 @@ export const LayoutSelectScreen: React.FC = () => {
 
                   {/* Customize colors pill button */}
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       if (isThemeLocked) return;
                       setSelectedTemplateId('custom');
                       setShowCustomThemeModal(true);
                     }}
-                    className="w-full py-1 px-2 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-[10px] font-fredoka font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer border border-stone-200/80 dark:border-stone-700"
+                    className="w-full py-1 px-2 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 text-[10px] font-fredoka font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer border border-stone-200/80 dark:border-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary"
                   >
                     <Sliders className="w-2.5 h-2.5 text-theme-primary" />
                     <span>Edit Colors</span>
@@ -682,9 +701,10 @@ export const LayoutSelectScreen: React.FC = () => {
         {/* Desktop CTA Button (Strictly hidden on mobile, displayed only on desktop sm:flex) */}
         <div className="hidden sm:flex items-center">
           <button
+            type="button"
             onClick={() => setStep('capture')}
             disabled={!isLaunchReady}
-            className={`soft-btn-coral text-sm px-8 py-3.5 flex items-center justify-center gap-2 transition-all ${
+            className={`soft-btn-coral text-sm px-8 py-3.5 flex items-center justify-center gap-2 ${
               isLaunchReady ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'
             }`}
           >

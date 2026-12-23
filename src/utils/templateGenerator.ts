@@ -401,7 +401,7 @@ export function generateTemplateOverlaySvg(layout: LayoutConfig, template: Templ
     `;
   } else if (template.theme === 'holiday-frost') {
     // ─────────────────────────────────────────────────────────────────────────
-    // 3. FROSTED SNOWFALL — Dramatic Snowcap Icicles, Big Snowman & Snowy Forest
+    // 3. FROSTED SNOWFALL — Left-Middle Snowman -> Bottom-Right Snowy Pines
     // ─────────────────────────────────────────────────────────────────────────
     defs = `
       ${buildPaperMask(layout, 'mask-frost')}
@@ -412,60 +412,89 @@ export function generateTemplateOverlaySvg(layout: LayoutConfig, template: Templ
       </linearGradient>
     `;
 
+    const ws = width / 600;
+    const heroMul = ws > 1 ? 1.12 : 1;
     const topY = firstSlot ? firstSlot.y : 56;
     const topLeftX = firstSlot ? firstSlot.x : 50;
     const topRightX = firstSlot ? firstSlot.x + firstSlot.width : width - 50;
     const botY = lastSlot ? lastSlot.y + lastSlot.height : height - 130;
-    const botLeftX = lastSlot ? lastSlot.x : 50;
     const botRightX = lastSlot ? lastSlot.x + lastSlot.width : width - 50;
+    const heroGapIndex = gapMidpoints.length === 0 ? -1 : gapMidpoints.length === 2 ? 0 : Math.floor(gapMidpoints.length / 2);
+    const midHeroY =
+      heroGapIndex >= 0
+        ? gapMidpoints[heroGapIndex]
+        : topY + (firstSlot ? firstSlot.height * 0.44 : 310);
 
     const drawChunkySnowflake = (cx: number, cy: number, r: number) => `
       <g transform="translate(${cx.toFixed(1)}, ${cy.toFixed(1)})">
-        <g stroke="#1D4ED8" stroke-width="7" stroke-linecap="round">
+        <g stroke="#1D4ED8" stroke-width="${Math.max(5.5, r * 0.16).toFixed(1)}" stroke-linecap="round">
+          <line x1="0" y1="${-r}" x2="0" y2="${r}" />
+          <line x1="${-r}" y1="0" x2="${r}" y2="0" />
+          <line x1="${(-r * 0.7).toFixed(1)}" y1="${(-r * 0.7).toFixed(1)}" x2="${(r * 0.7).toFixed(1)}" y2="${(r * 0.7).toFixed(1)}" />
+          <line x1="${(r * 0.7).toFixed(1)}" y1="${(-r * 0.7).toFixed(1)}" x2="${(-r * 0.7).toFixed(1)}" y2="${(r * 0.7).toFixed(1)}" />
+          <path d="M ${(-r * 0.24).toFixed(1)} ${(-r * 0.72).toFixed(1)} L 0 ${(-r * 0.52).toFixed(1)} L ${(r * 0.24).toFixed(1)} ${(-r * 0.72).toFixed(1)}" fill="none" />
+          <path d="M ${(-r * 0.24).toFixed(1)} ${(r * 0.72).toFixed(1)} L 0 ${(r * 0.52).toFixed(1)} L ${(r * 0.24).toFixed(1)} ${(r * 0.72).toFixed(1)}" fill="none" />
+          <path d="M ${(-r * 0.72).toFixed(1)} ${(-r * 0.24).toFixed(1)} L ${(-r * 0.52).toFixed(1)} 0 L ${(-r * 0.72).toFixed(1)} ${(r * 0.24).toFixed(1)}" fill="none" />
+          <path d="M ${(r * 0.72).toFixed(1)} ${(-r * 0.24).toFixed(1)} L ${(r * 0.52).toFixed(1)} 0 L ${(r * 0.72).toFixed(1)} ${(r * 0.24).toFixed(1)}" fill="none" />
+        </g>
+        <g stroke="#FFFFFF" stroke-width="${Math.max(2.4, r * 0.068).toFixed(1)}" stroke-linecap="round">
           <line x1="0" y1="${-r}" x2="0" y2="${r}" />
           <line x1="${-r}" y1="0" x2="${r}" y2="0" />
           <line x1="${(-r * 0.7).toFixed(1)}" y1="${(-r * 0.7).toFixed(1)}" x2="${(r * 0.7).toFixed(1)}" y2="${(r * 0.7).toFixed(1)}" />
           <line x1="${(r * 0.7).toFixed(1)}" y1="${(-r * 0.7).toFixed(1)}" x2="${(-r * 0.7).toFixed(1)}" y2="${(r * 0.7).toFixed(1)}" />
         </g>
-        <g stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round">
-          <line x1="0" y1="${-r}" x2="0" y2="${r}" />
-          <line x1="${-r}" y1="0" x2="${r}" y2="0" />
-          <line x1="${(-r * 0.7).toFixed(1)}" y1="${(-r * 0.7).toFixed(1)}" x2="${(r * 0.7).toFixed(1)}" y2="${(r * 0.7).toFixed(1)}" />
-          <line x1="${(r * 0.7).toFixed(1)}" y1="${(-r * 0.7).toFixed(1)}" x2="${(-r * 0.7).toFixed(1)}" y2="${(r * 0.7).toFixed(1)}" />
-        </g>
-        <circle cx="0" cy="0" r="${(r * 0.28).toFixed(1)}" fill="#E0F2FE" stroke="#1D4ED8" stroke-width="2.6" />
+        <circle cx="0" cy="0" r="${(r * 0.24).toFixed(1)}" fill="#E0F2FE" stroke="#1D4ED8" stroke-width="2.4" />
       </g>
     `;
 
-    // Dramatic thick snowcap + long dripping cartoon icicles dipping 58px into photo 1
+    // Sculpted cartoon icicles framing top of photo 1 (deeper at corners, clear over center face)
     const icicleSpan = topRightX - topLeftX;
     const icicleCols = 9;
     const stepW = icicleSpan / icicleCols;
-    let icicleDrips = `M ${topLeftX - 14} ${topY - 20} H ${topRightX + 14} V ${topY + 12} `;
+    let icicleDrips = `M ${topLeftX - 18} ${topY - 26} H ${topRightX + 18} V ${topY + 14} `;
     for (let i = icicleCols; i >= 0; i--) {
       const ix = topLeftX + i * stepW;
-      const drop = i === 0 || i === icicleCols ? 62 : i % 3 === 0 ? 54 : i % 2 === 0 ? 28 : 40;
-      const midX = Math.max(topLeftX - 14, ix - stepW * 0.5);
-      icicleDrips += `Q ${ix.toFixed(1)} ${(topY + drop).toFixed(1)} ${midX.toFixed(1)} ${topY + 12} `;
+      const edgeDist = Math.min(i, icicleCols - i);
+      const drop = edgeDist === 0 ? 84 : edgeDist === 1 ? 66 : edgeDist === 2 ? 48 : i % 2 === 0 ? 32 : 42;
+      const midX = Math.max(topLeftX - 18, ix - stepW * 0.5);
+      icicleDrips += `Q ${ix.toFixed(1)} ${(topY + drop).toFixed(1)} ${midX.toFixed(1)} ${topY + 14} `;
     }
     icicleDrips += 'Z';
 
-    // Big lovable snowman rising boldly over bottom-left of last photo (1.42x scale!)
+    // Hero Snowman anchored Left-Middle (diagonal counterpart to bottom-right snowy pines)
+    const snowmanScale = 1.98 * heroMul;
     const snowmanOverlap = `
-      <g transform="translate(${botLeftX + 62}, ${botY + 18}) rotate(-6) scale(1.42)">
-        <circle cx="0" cy="-22" r="30" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="3.2" />
-        <circle cx="0" cy="-64" r="22" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="3.2" />
-        <rect x="-20" y="-48" width="40" height="11" rx="5" fill="#EF4444" stroke="#7F1D1D" stroke-width="2.6" />
-        <path d="M 10 -42 L 22 -22 L 10 -20 L 2 -40 Z" fill="#EF4444" stroke="#7F1D1D" stroke-width="2.6" stroke-linejoin="round" />
-        <circle cx="-8" cy="-68" r="3.2" fill="#1E3A5F" />
-        <circle cx="8" cy="-68" r="3.2" fill="#1E3A5F" />
-        <ellipse cx="-14" cy="-60" rx="4.5" ry="2.8" fill="#FDA4AF" opacity="0.85" />
-        <ellipse cx="14" cy="-60" rx="4.5" ry="2.8" fill="#FDA4AF" opacity="0.85" />
-        <polygon points="0,-64 18,-60 0,-56" fill="#F97316" stroke="#9A3412" stroke-width="2" stroke-linejoin="round" />
-        <path d="M -7 -54 Q 0 -48 7 -54" fill="none" stroke="#1E3A5F" stroke-width="2.2" stroke-linecap="round" />
-        <path d="M -20 -78 C -18 -102 18 -102 20 -78 Z" fill="#2563EB" stroke="#1E3A5F" stroke-width="2.8" />
-        <rect x="-22" y="-82" width="44" height="9" rx="4" fill="#93C5FD" stroke="#1E3A5F" stroke-width="2.5" />
-        <circle cx="0" cy="-100" r="7.5" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="2.5" />
+      <g transform="translate(${(topLeftX + 56 * ws).toFixed(1)}, ${(midHeroY + 54 * heroMul).toFixed(1)}) rotate(-4) scale(${snowmanScale.toFixed(2)})">
+        <!-- Cozy waving twig arms with mittens -->
+        <path d="M -23 -30 L -34 -40 M -29 -35 L -32 -43" fill="none" stroke="#78350F" stroke-width="3.1" stroke-linecap="round" />
+        <circle cx="-35" cy="-41" r="4.6" fill="#EF4444" stroke="#7F1D1D" stroke-width="1.8" />
+        <path d="M 23 -30 L 35 -42 M 30 -36 L 34 -45" fill="none" stroke="#78350F" stroke-width="3.1" stroke-linecap="round" />
+        <circle cx="36" cy="-43" r="4.6" fill="#EF4444" stroke="#7F1D1D" stroke-width="1.8" />
+        <!-- Snowman body & buttons -->
+        <circle cx="0" cy="-22" r="30" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="2.6" />
+        <circle cx="0" cy="-28" r="3.1" fill="#1E3A5F" />
+        <circle cx="0" cy="-16" r="3.1" fill="#1E3A5F" />
+        <!-- Head -->
+        <circle cx="0" cy="-64" r="22" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="2.6" />
+        <!-- Striped red scarf -->
+        <rect x="-21" y="-48" width="42" height="11" rx="5.5" fill="#EF4444" stroke="#7F1D1D" stroke-width="2.2" />
+        <line x1="-8" y1="-47" x2="-8" y2="-38" stroke="#FFFFFF" stroke-width="3" />
+        <line x1="6" y1="-47" x2="6" y2="-38" stroke="#FFFFFF" stroke-width="3" />
+        <path d="M 10 -42 L 22 -20 L 10 -18 L 2 -40 Z" fill="#EF4444" stroke="#7F1D1D" stroke-width="2.2" stroke-linejoin="round" />
+        <!-- Face -->
+        <circle cx="-8" cy="-68" r="3.3" fill="#1E3A5F" />
+        <circle cx="-9" cy="-69" r="1.2" fill="#FFFFFF" />
+        <circle cx="8" cy="-68" r="3.3" fill="#1E3A5F" />
+        <circle cx="7" cy="-69" r="1.2" fill="#FFFFFF" />
+        <ellipse cx="-14" cy="-60" rx="4.6" ry="2.8" fill="#FDA4AF" opacity="0.9" />
+        <ellipse cx="14" cy="-60" rx="4.6" ry="2.8" fill="#FDA4AF" opacity="0.9" />
+        <polygon points="0,-64 19,-60 0,-55.5" fill="#F97316" stroke="#9A3412" stroke-width="1.8" stroke-linejoin="round" />
+        <path d="M -7 -54 Q 0 -48 7 -54" fill="none" stroke="#1E3A5F" stroke-width="2.1" stroke-linecap="round" />
+        <!-- Knit winter beanie -->
+        <path d="M -20 -78 C -18 -102 18 -102 20 -78 Z" fill="#2563EB" stroke="#1E3A5F" stroke-width="2.4" />
+        <path d="M -17 -86 H 17" stroke="#93C5FD" stroke-width="4" />
+        <rect x="-22" y="-82" width="44" height="9.5" rx="4.5" fill="#93C5FD" stroke="#1E3A5F" stroke-width="2.3" />
+        <circle cx="0" cy="-100" r="7.8" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="2.3" />
       </g>
     `;
 
@@ -476,20 +505,11 @@ export function generateTemplateOverlaySvg(layout: LayoutConfig, template: Templ
       )
       .join('');
 
-    const gapFlakes = gapMidpoints
-      .map(
-        (gy, idx) => `
-        ${drawChunkySnowflake(idx % 2 === 0 ? topLeftX + 26 : topRightX - 26, gy, 24)}
-        ${drawPurikuraSparkle(idx % 2 === 0 ? topRightX - 26 : topLeftX + 26, gy, 18, '#FFFFFF', '#1D4ED8')}
-      `
-      )
-      .join('');
-
-    const middleTouches = middleSlots
-      .map((slot, idx) =>
-        idx % 2 === 0
-          ? drawChunkySnowflake(slot.x + 22, slot.y + slot.height - 24, 22)
-          : drawChunkySnowflake(slot.x + slot.width - 22, slot.y + slot.height - 24, 22)
+    const otherGapFlakes = gapMidpoints
+      .map((gy, idx) =>
+        idx === heroGapIndex
+          ? drawChunkySnowflake(topRightX - 20 * ws, gy, 32 * ws)
+          : drawChunkySnowflake(idx % 2 === 0 ? topRightX - 20 * ws : topLeftX + 20 * ws, gy, 34 * ws)
       )
       .join('');
 
@@ -497,25 +517,27 @@ export function generateTemplateOverlaySvg(layout: LayoutConfig, template: Templ
       <g id="holiday-frost">
         <g mask="url(#mask-frost)">
           <rect x="0" y="0" width="${width}" height="${height}" fill="url(#frost-sky)" />
-          <path d="M 0 ${height - 84} Q ${width * 0.25} ${height - 114} ${width * 0.5} ${height - 80} T ${width} ${height - 86} V ${height} H 0 Z" fill="#FFFFFF" opacity="0.92" />
+          <path d="M 0 ${height - 92} Q ${width * 0.25} ${height - 124} ${width * 0.5} ${height - 88} T ${width} ${height - 94} V ${height} H 0 Z" fill="#FFFFFF" opacity="0.94" />
         </g>
-        <rect x="10" y="10" width="${width - 20}" height="${height - 20}" rx="14" fill="none" stroke="#1E3A5F" stroke-width="4" />
+        <rect x="10" y="10" width="${width - 20}" height="${height - 20}" rx="16" fill="none" stroke="#1E3A5F" stroke-width="4.2" />
         ${slotBorders}
         <path d="${icicleDrips}" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="3.6" stroke-linejoin="round" />
-        ${drawChunkySnowflake(topLeftX + 24, topY + 34, 32)}
-        ${drawChunkySnowflake(topRightX - 24, topY + 34, 32)}
-        ${gapFlakes}
-        ${middleTouches}
+        ${drawChunkySnowflake(topRightX - 30 * ws, topY + 38 * ws, 44 * ws)}
+        ${drawChunkySnowflake(topLeftX + 24 * ws, topY + 28 * ws, 28 * ws)}
+        ${otherGapFlakes}
+        <!-- DIAGONAL HEROES: Left-Middle Snowman -> Bottom-Right Snowy Pines -->
         ${snowmanOverlap}
-        ${drawChunkyPineTree(botRightX - 102, botY + 12, 1.1, '#38BDF8', '#1E3A5F', false)}
-        ${drawChunkyPineTree(botRightX - 36, botY + 20, 1.48, '#0284C7', '#1E3A5F', true)}
+        ${drawChunkyPineTree(botRightX - 88 * ws, botY + 12 * heroMul, 1.32 * heroMul, '#38BDF8', '#1E3A5F', false)}
+        ${drawChunkyPineTree(botRightX - 30 * ws, botY + 22 * heroMul, 1.94 * heroMul, '#0284C7', '#1E3A5F', true)}
       </g>
     `;
   } else if (template.theme === 'holiday-candycane') {
     // ─────────────────────────────────────────────────────────────────────────
-    // 4. CANDY CANE VINTAGE — Bold Peppermint Rim, Giant Candy Canes & Gingerbread
+    // 4. CANDY CANE VINTAGE — Left-Middle Gingerbread -> Bottom-Right Cottage
     // ─────────────────────────────────────────────────────────────────────────
-    const rim = 20;
+    const rim = 16;
+    const ws = width / 600;
+    const heroMul = ws > 1 ? 1.12 : 1;
     defs = `
       ${buildPaperMask(layout, 'mask-candycane')}
       <pattern id="peppermint-stripes" width="32" height="32" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -523,8 +545,9 @@ export function generateTemplateOverlaySvg(layout: LayoutConfig, template: Templ
         <rect width="13" height="32" fill="#DC2626" />
         <rect x="16" width="4.5" height="32" fill="#16A34A" />
       </pattern>
-      <pattern id="bakery-dots" width="22" height="22" patternUnits="userSpaceOnUse">
-        <circle cx="11" cy="11" r="2" fill="#DC2626" opacity="0.18" />
+      <pattern id="bakery-linen" width="28" height="28" patternUnits="userSpaceOnUse">
+        <line x1="0" y1="14" x2="28" y2="14" stroke="#DC2626" stroke-width="1" opacity="0.1" />
+        <line x1="14" y1="0" x2="14" y2="28" stroke="#16A34A" stroke-width="1" opacity="0.09" />
       </pattern>
     `;
 
@@ -532,51 +555,95 @@ export function generateTemplateOverlaySvg(layout: LayoutConfig, template: Templ
     const topLeftX = firstSlot ? firstSlot.x : 50;
     const topRightX = firstSlot ? firstSlot.x + firstSlot.width : width - 50;
     const botY = lastSlot ? lastSlot.y + lastSlot.height : height - 130;
-    const botLeftX = lastSlot ? lastSlot.x : 50;
     const botRightX = lastSlot ? lastSlot.x + lastSlot.width : width - 50;
+    const heroGapIndex = gapMidpoints.length === 0 ? -1 : gapMidpoints.length === 2 ? 0 : Math.floor(gapMidpoints.length / 2);
+    const midHeroY =
+      heroGapIndex >= 0
+        ? gapMidpoints[heroGapIndex]
+        : topY + (firstSlot ? firstSlot.height * 0.44 : 310);
 
-    const drawCandyCane = (x: number, y: number, rot: number, scale: number) => `
-      <g transform="translate(${x}, ${y}) rotate(${rot}) scale(${scale})">
-        <path d="M 0 42 V -16 C 0 -36 28 -36 28 -16" fill="none" stroke="#7F1D1D" stroke-width="20" stroke-linecap="round" />
-        <path d="M 0 42 V -16 C 0 -36 28 -36 28 -16" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" />
-        <path d="M 0 42 V -16 C 0 -36 28 -36 28 -16" fill="none" stroke="#EF4444" stroke-width="13" stroke-dasharray="9 9" stroke-linecap="round" />
+    const drawCandyCane = (x: number, y: number, rot: number, scale: number, flipX = 1) => `
+      <g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${rot}) scale(${(flipX * scale).toFixed(2)}, ${scale.toFixed(2)})">
+        <path d="M 0 42 V -16 C 0 -36 28 -36 28 -16" fill="none" stroke="#7F1D1D" stroke-width="18.5" stroke-linecap="round" />
+        <path d="M 0 42 V -16 C 0 -36 28 -36 28 -16" fill="none" stroke="#FFFFFF" stroke-width="12.5" stroke-linecap="round" />
+        <path d="M 0 42 V -16 C 0 -36 28 -36 28 -16" fill="none" stroke="#EF4444" stroke-width="12.5" stroke-dasharray="9 9" stroke-linecap="round" />
+        <path d="M 0 4 C -15 -7 -22 6 -9 12 Z M 0 4 C 15 -7 22 6 9 12 Z" fill="#16A34A" stroke="#14532D" stroke-width="2.4" stroke-linejoin="round" />
+        <circle cx="0" cy="6" r="4.2" fill="#22C55E" stroke="#14532D" stroke-width="2.2" />
       </g>
     `;
 
-    const drawPeppermintSwirl = (cx: number, cy: number, r: number) => `
-      <g transform="translate(${cx}, ${cy})">
-        <circle cx="0" cy="0" r="${r}" fill="#FFFFFF" stroke="#7F1D1D" stroke-width="3.4" />
-        <path d="M 0 0 Q ${r * 0.6} ${-r * 0.4} ${r * 0.8} 0 M 0 0 Q ${-r * 0.6} ${r * 0.4} ${-r * 0.8} 0 M 0 0 Q ${r * 0.4} ${r * 0.6} 0 ${r * 0.8} M 0 0 Q ${-r * 0.4} ${-r * 0.6} 0 ${-r * 0.8}" fill="none" stroke="#EF4444" stroke-width="4" stroke-linecap="round" />
-        <circle cx="0" cy="0" r="4" fill="#EF4444" />
-      </g>
-    `;
+    const drawPeppermintSwirl = (cx: number, cy: number, r: number) => {
+      let wedges = '';
+      for (let i = 0; i < 6; i++) {
+        const a1 = (i * Math.PI) / 3;
+        const a2 = a1 + Math.PI / 6;
+        const x1 = Math.cos(a1) * r;
+        const y1 = Math.sin(a1) * r;
+        const x2 = Math.cos(a2) * r;
+        const y2 = Math.sin(a2) * r;
+        const cpx = Math.cos(a1 + Math.PI / 12) * r * 0.55;
+        const cpy = Math.sin(a1 + Math.PI / 12) * r * 0.55;
+        wedges += `<path d="M 0 0 Q ${cpx.toFixed(1)} ${cpy.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Q ${cpx.toFixed(1)} ${cpy.toFixed(1)} 0 0 Z" fill="#EF4444" />`;
+      }
+      return `
+        <g transform="translate(${cx.toFixed(1)}, ${cy.toFixed(1)})">
+          <circle cx="0" cy="0" r="${r}" fill="#FFFFFF" />
+          ${wedges}
+          <circle cx="0" cy="0" r="${r}" fill="none" stroke="#7F1D1D" stroke-width="${Math.max(3.2, r * 0.095).toFixed(1)}" />
+          <circle cx="0" cy="0" r="${(r * 0.18).toFixed(1)}" fill="#FFFFFF" stroke="#7F1D1D" stroke-width="2.2" />
+        </g>
+      `;
+    };
 
-    // Big adorable gingerbread buddy rising boldly over bottom-left corner (1.42x!)
+    // Hero Gingerbread Buddy anchored Left-Middle (diagonal counterpart to bottom-right Cottage)
+    const gingerbreadScale = 1.98 * heroMul;
     const gingerbreadOverlap = `
-      <g transform="translate(${botLeftX + 62}, ${botY + 14}) rotate(-10) scale(1.42)">
-        <circle cx="0" cy="-58" r="22" fill="#B45309" stroke="#451A03" stroke-width="3.2" />
-        <path d="M -26 -34 H 26 C 34 -34 34 -20 22 -20 H 14 V 2 C 14 10 -14 10 -14 2 V -20 H -22 C -34 -20 -34 -34 -26 -34 Z" fill="#B45309" stroke="#451A03" stroke-width="3.2" stroke-linejoin="round" />
-        <circle cx="-8" cy="-62" r="3.4" fill="#FFFFFF" />
-        <circle cx="8" cy="-62" r="3.4" fill="#FFFFFF" />
-        <ellipse cx="-14" cy="-55" rx="4" ry="2.5" fill="#FDA4AF" opacity="0.85" />
-        <ellipse cx="14" cy="-55" rx="4" ry="2.5" fill="#FDA4AF" opacity="0.85" />
-        <path d="M -8 -51 Q 0 -44 8 -51" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" />
-        <path d="M -10 -34 L 0 -28 L 10 -34 L 0 -40 Z" fill="#EF4444" stroke="#7F1D1D" stroke-width="2" />
-        <circle cx="0" cy="-16" r="4.2" fill="#22C55E" stroke="#14532D" stroke-width="1.8" />
-        <circle cx="0" cy="-4" r="4.2" fill="#EF4444" stroke="#7F1D1D" stroke-width="1.8" />
+      <g transform="translate(${(topLeftX + 56 * ws).toFixed(1)}, ${(midHeroY + 46 * heroMul).toFixed(1)}) rotate(-6) scale(${gingerbreadScale.toFixed(2)})">
+        <circle cx="0" cy="-58" r="22.5" fill="#B45309" stroke="#451A03" stroke-width="2.6" />
+        <path d="M -27 -34 H 27 C 35 -34 35 -19 23 -19 H 15 V 4 C 15 12 -15 12 -15 4 V -19 H -23 C -35 -19 -35 -34 -27 -34 Z" fill="#B45309" stroke="#451A03" stroke-width="2.6" stroke-linejoin="round" />
+        <path d="M -12 -74 Q 0 -80 12 -74" fill="none" stroke="#FFFFFF" stroke-width="3.1" stroke-linecap="round" />
+        <path d="M -28 -32 V -21 M 28 -32 V -21" stroke="#FFFFFF" stroke-width="2.9" stroke-linecap="round" />
+        <circle cx="-8" cy="-62" r="3.5" fill="#FFFFFF" stroke="#451A03" stroke-width="1" />
+        <circle cx="8" cy="-62" r="3.5" fill="#FFFFFF" stroke="#451A03" stroke-width="1" />
+        <ellipse cx="-14" cy="-54.5" rx="4.4" ry="2.7" fill="#FDA4AF" opacity="0.92" />
+        <ellipse cx="14" cy="-54.5" rx="4.4" ry="2.7" fill="#FDA4AF" opacity="0.92" />
+        <path d="M -8.5 -51 Q 0 -43.5 8.5 -51" fill="none" stroke="#FFFFFF" stroke-width="2.7" stroke-linecap="round" />
+        <path d="M -11 -34 L 0 -27 L 11 -34 L 0 -40 Z" fill="#EF4444" stroke="#7F1D1D" stroke-width="1.9" stroke-linejoin="round" />
+        <circle cx="0" cy="-16" r="4.5" fill="#22C55E" stroke="#14532D" stroke-width="1.8" />
+        <circle cx="0" cy="-4" r="4.5" fill="#EF4444" stroke="#7F1D1D" stroke-width="1.8" />
+      </g>
+    `;
+
+    // Hero Frosted Gingerbread Cottage anchored Bottom-Right
+    const cottageScale = 1.88 * heroMul;
+    const candyCottageOverlap = `
+      <g transform="translate(${(botRightX - 52 * ws).toFixed(1)}, ${(botY + 18 * heroMul).toFixed(1)}) rotate(4) scale(${cottageScale.toFixed(2)})">
+        <rect x="14" y="-76" width="14" height="24" rx="3" fill="#EF4444" stroke="#7F1D1D" stroke-width="2.5" />
+        <line x1="14" y1="-67" x2="28" y2="-67" stroke="#FFFFFF" stroke-width="3.2" />
+        <line x1="14" y1="-58" x2="28" y2="-58" stroke="#FFFFFF" stroke-width="3.2" />
+        <rect x="-34" y="-42" width="68" height="48" rx="6" fill="#B45309" stroke="#451A03" stroke-width="2.8" />
+        <path d="M -12 6 V -16 C -12 -26 12 -26 12 -16 V 6 Z" fill="#FEF3C7" stroke="#7F1D1D" stroke-width="2.4" />
+        <circle cx="6" cy="-6" r="2.2" fill="#EF4444" />
+        <circle cx="-21" cy="-22" r="7.5" fill="#FDE047" stroke="#FFFFFF" stroke-width="2.6" />
+        <circle cx="21" cy="-22" r="7.5" fill="#FDE047" stroke="#FFFFFF" stroke-width="2.6" />
+        <polygon points="-43,-38 0,-82 43,-38" fill="#DC2626" stroke="#7F1D1D" stroke-width="2.8" stroke-linejoin="round" />
+        <path d="M -43 -38 Q -32 -26 -22 -36 Q -11 -24 0 -36 Q 11 -24 22 -36 Q 32 -26 43 -38 L 0 -82 Z" fill="#FFFFFF" stroke="#7F1D1D" stroke-width="2.6" stroke-linejoin="round" />
+        <circle cx="0" cy="-58" r="6" fill="#EF4444" stroke="#7F1D1D" stroke-width="2" />
+        <circle cx="-15" cy="-46" r="5" fill="#22C55E" stroke="#14532D" stroke-width="1.8" />
+        <circle cx="15" cy="-46" r="5" fill="#38BDF8" stroke="#0C4A6E" stroke-width="1.8" />
       </g>
     `;
 
     const drawPhotoCorner = (cx: number, cy: number, sx: number, sy: number) => `
       <g transform="translate(${cx}, ${cy}) scale(${sx}, ${sy})">
-        <polygon points="-4,-4 34,-4 -4,34" fill="#DC2626" stroke="#7F1D1D" stroke-width="2.6" stroke-linejoin="round" />
+        <polygon points="-3,-3 34,-3 -3,34" fill="#DC2626" stroke="#7F1D1D" stroke-width="2.4" stroke-linejoin="round" />
       </g>
     `;
 
     const slotBorders = slots
       .map(
         (s) => `
-          <rect x="${s.x}" y="${s.y}" width="${s.width}" height="${s.height}" rx="${s.borderRadius}" fill="none" stroke="#7F1D1D" stroke-width="3.6" />
+          <rect x="${s.x}" y="${s.y}" width="${s.width}" height="${s.height}" rx="${s.borderRadius}" fill="none" stroke="#7F1D1D" stroke-width="3.8" />
           ${drawPhotoCorner(s.x, s.y, 1, 1)}
           ${drawPhotoCorner(s.x + s.width, s.y, -1, 1)}
           ${drawPhotoCorner(s.x, s.y + s.height, 1, -1)}
@@ -586,43 +653,41 @@ export function generateTemplateOverlaySvg(layout: LayoutConfig, template: Templ
       .join('');
 
     const gapSwirls = gapMidpoints
-      .map(
-        (gy, idx) =>
-          drawPeppermintSwirl(idx % 2 === 0 ? topLeftX + 26 : topRightX - 26, gy, 22)
+      .map((gy, idx) =>
+        idx === heroGapIndex
+          ? drawPeppermintSwirl(topRightX - 20 * ws, gy, 30 * ws)
+          : idx % 2 === 0
+          ? drawPeppermintSwirl(topRightX - 20 * ws, gy, 30 * ws)
+          : drawChunkyHolly(topLeftX + 20 * ws, gy, 1.05 * ws, -16)
       )
       .join('');
 
     themeExtras = `
       <g id="holiday-candycane">
         <g mask="url(#mask-candycane)">
-          <rect x="${rim}" y="${rim}" width="${width - rim * 2}" height="${height - rim * 2}" fill="url(#bakery-dots)" />
+          <rect x="${rim}" y="${rim}" width="${width - rim * 2}" height="${height - rim * 2}" fill="url(#bakery-linen)" />
         </g>
         <path
           fill="url(#peppermint-stripes)"
           fill-rule="evenodd"
           d="M 0 0 H ${width} V ${height} H 0 Z M ${rim} ${rim} V ${height - rim} H ${width - rim} V ${rim} Z"
         />
-        <rect x="${rim}" y="${rim}" width="${width - rim * 2}" height="${height - rim * 2}" fill="none" stroke="#7F1D1D" stroke-width="3.6" />
+        <rect x="${rim}" y="${rim}" width="${width - rim * 2}" height="${height - rim * 2}" fill="none" stroke="#7F1D1D" stroke-width="3.8" />
+        <!-- Clean cream pill behind kiwalibooth watermark -->
+        <rect x="${(width / 2 - 96 * ws).toFixed(1)}" y="${(height - 38 * (ws > 1 ? 1.08 : 1)).toFixed(1)}" width="${(192 * ws).toFixed(1)}" height="${(30 * (ws > 1 ? 1.15 : 1)).toFixed(1)}" rx="${(15 * (ws > 1 ? 1.15 : 1)).toFixed(1)}" fill="#FFFDF7" stroke="#7F1D1D" stroke-width="2.5" />
         ${slotBorders}
-        <!-- TOP OVERLAP: Giant candy canes + bold die-cut NORTH POLE! sticker banner -->
-        ${drawCandyCane(topLeftX + 28, topY + 46, -24, 1.4)}
-        ${drawCandyCane(topRightX - 28, topY + 46, 24, 1.4)}
-        <g transform="translate(${width / 2}, ${topY + 4}) rotate(-2.5)">
-          <rect x="-144" y="-26" width="288" height="48" rx="24" fill="#FFFFFF" />
-          <rect x="-138" y="-21" width="276" height="38" rx="19" fill="#DC2626" stroke="#7F1D1D" stroke-width="3.8" />
-          <text x="0" y="7" text-anchor="middle" font-family="'Fredoka', sans-serif" font-size="21" font-weight="700" letter-spacing="2.8" fill="#FFFDF7">NORTH POLE!</text>
-        </g>
+        <!-- Asymmetric top accents: bow candy cane top-right & peppermint swirl top-left -->
+        ${drawCandyCane(topRightX - 28 * ws, topY + 52 * ws, 22, 1.82 * ws, -1)}
+        ${drawPeppermintSwirl(topLeftX + 26 * ws, topY + 26 * ws, 30 * ws)}
         ${gapSwirls}
+        <!-- DIAGONAL HEROES: Left-Middle Gingerbread Buddy -> Bottom-Right Frosted Cottage -->
         ${gingerbreadOverlap}
-        <g transform="translate(${botRightX - 54}, ${botY - 18})">
-          ${drawChunkyHolly(0, 0, 1.48, 16)}
-          ${drawPeppermintSwirl(-38, 24, 24)}
-        </g>
+        ${candyCottageOverlap}
       </g>
     `;
   } else if (template.theme === 'nye-midnight') {
     // ─────────────────────────────────────────────────────────────────────────
-    // 5. MIDNIGHT 2027 — Giant Bursting Fireworks, Neon 2027 Marquee & Big Poppers
+    // 5. MIDNIGHT 2027 — Art Deco Staggered Fireworks, Clean 2027 Crest & Poppers
     // ─────────────────────────────────────────────────────────────────────────
     defs = `
       ${buildPaperMask(layout, 'mask-midnight')}
@@ -633,40 +698,54 @@ export function generateTemplateOverlaySvg(layout: LayoutConfig, template: Templ
       </linearGradient>
     `;
 
+    const ws = width / 600;
+    const heroMul = ws > 1 ? 1.12 : 1;
     const topY = firstSlot ? firstSlot.y : 56;
     const topLeftX = firstSlot ? firstSlot.x : 50;
     const topRightX = firstSlot ? firstSlot.x + firstSlot.width : width - 50;
     const botY = lastSlot ? lastSlot.y + lastSlot.height : height - 130;
     const botLeftX = lastSlot ? lastSlot.x : 50;
     const botRightX = lastSlot ? lastSlot.x + lastSlot.width : width - 50;
+    const heroGapIndex = gapMidpoints.length === 0 ? -1 : gapMidpoints.length === 2 ? 0 : Math.floor(gapMidpoints.length / 2);
+    const midHeroY =
+      heroGapIndex >= 0
+        ? gapMidpoints[heroGapIndex]
+        : topY + (firstSlot ? firstSlot.height * 0.44 : 310);
 
     const drawRetroFirework = (cx: number, cy: number, r: number, primary: string, accent: string) => {
       let spokes = '';
-      const count = 12;
+      const count = 14;
       for (let i = 0; i < count; i++) {
         const a = (i * Math.PI * 2) / count;
-        const x1 = cx + Math.cos(a) * (r * 0.22);
-        const y1 = cy + Math.sin(a) * (r * 0.22);
-        const x2 = cx + Math.cos(a) * r;
-        const y2 = cy + Math.sin(a) * r;
-        spokes += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#090C18" stroke-width="7.5" stroke-linecap="round" />`;
-        spokes += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${i % 2 === 0 ? primary : accent}" stroke-width="4" stroke-linecap="round" />`;
-        spokes += `<circle cx="${(cx + Math.cos(a) * (r + 10)).toFixed(1)}" cy="${(cy + Math.sin(a) * (r + 10)).toFixed(1)}" r="4.5" fill="${accent}" stroke="#090C18" stroke-width="1.8" />`;
+        const len = i % 2 === 0 ? r : r * 0.7;
+        const x1 = cx + Math.cos(a) * (r * 0.2);
+        const y1 = cy + Math.sin(a) * (r * 0.2);
+        const x2 = cx + Math.cos(a) * len;
+        const y2 = cy + Math.sin(a) * len;
+        spokes += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#090C18" stroke-width="8.5" stroke-linecap="round" />`;
+        spokes += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${i % 2 === 0 ? primary : accent}" stroke-width="4.5" stroke-linecap="round" />`;
+        spokes += `<circle cx="${(cx + Math.cos(a) * (len + 10)).toFixed(1)}" cy="${(cy + Math.sin(a) * (len + 10)).toFixed(1)}" r="${i % 2 === 0 ? 5.5 : 4}" fill="${i % 2 === 0 ? accent : '#FFFFFF'}" stroke="#090C18" stroke-width="2" />`;
       }
-      return `<g>${spokes}<circle cx="${cx}" cy="${cy}" r="8" fill="#FFFFFF" stroke="#090C18" stroke-width="2.5" /></g>`;
+      return `<g>${spokes}<circle cx="${cx}" cy="${cy}" r="10.5" fill="#FFFFFF" stroke="#090C18" stroke-width="2.8" /><circle cx="${cx}" cy="${cy}" r="5.5" fill="${primary}" /></g>`;
     };
 
-    const drawPartyPopper = (x: number, y: number, flipX: number) => `
-      <g transform="translate(${x}, ${y}) scale(${(flipX * 1.48).toFixed(2)}, 1.48)">
-        <polygon points="-24,18 16,-24 34,2" fill="#FBBF24" stroke="#090C18" stroke-width="3.2" stroke-linejoin="round" />
-        <line x1="-10" y1="4" x2="18" y2="-4" stroke="#EF4444" stroke-width="4.5" />
-        <line x1="-2" y1="-4" x2="22" y2="-10" stroke="#38BDF8" stroke-width="4.5" />
-        <path d="M 24 -22 Q 46 -56 64 -40" fill="none" stroke="#F472B6" stroke-width="4" stroke-linecap="round" />
-        <path d="M 32 -12 Q 62 -30 76 -14" fill="none" stroke="#38BDF8" stroke-width="4" stroke-linecap="round" />
+    const drawPartyPopper = (x: number, y: number, flipX: number, scale: number) => `
+      <g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${flipX === 1 ? -16 : 16}) scale(${(flipX * scale).toFixed(2)}, ${scale.toFixed(2)})">
+        <path d="M 22 -22 Q 44 -60 60 -44" fill="none" stroke="#F472B6" stroke-width="4.2" stroke-linecap="round" />
+        <path d="M 32 -12 Q 62 -32 74 -14" fill="none" stroke="#38BDF8" stroke-width="4.2" stroke-linecap="round" />
+        <path d="M 10 -32 Q 20 -68 36 -62" fill="none" stroke="#FDE047" stroke-width="3.8" stroke-linecap="round" />
         <circle cx="42" cy="-46" r="6" fill="#FDE047" stroke="#090C18" stroke-width="2" />
-        <circle cx="64" cy="-26" r="5.5" fill="#EF4444" stroke="#090C18" stroke-width="2" />
+        <circle cx="62" cy="-26" r="5.2" fill="#EF4444" stroke="#090C18" stroke-width="2" />
         <rect x="46" y="-64" width="11" height="11" rx="2" fill="#34D399" stroke="#090C18" stroke-width="2" transform="rotate(24 51 -58)" />
+        <polygon points="-24,18 16,-24 34,4" fill="#FBBF24" stroke="#090C18" stroke-width="3" stroke-linejoin="round" />
+        <line x1="-10" y1="4" x2="18" y2="-4" stroke="#EF4444" stroke-width="4.4" />
+        <line x1="-2" y1="-4" x2="22" y2="-10" stroke="#38BDF8" stroke-width="4.4" />
+        <ellipse cx="25" cy="-10" rx="6.5" ry="14" transform="rotate(-40 25 -10)" fill="#FEF3C7" stroke="#090C18" stroke-width="2.2" />
       </g>
+    `;
+
+    const drawVectorStar = (cx: number, cy: number, r: number, fill: string) => `
+      <path d="M ${cx} ${cy - r} L ${(cx + r * 0.28).toFixed(1)} ${(cy - r * 0.28).toFixed(1)} L ${cx + r} ${cy} L ${(cx + r * 0.28).toFixed(1)} ${(cy + r * 0.28).toFixed(1)} L ${cx} ${cy + r} L ${(cx - r * 0.28).toFixed(1)} ${(cy + r * 0.28).toFixed(1)} L ${cx - r} ${cy} L ${(cx - r * 0.28).toFixed(1)} ${(cy - r * 0.28).toFixed(1)} Z" fill="${fill}" />
     `;
 
     const slotBorders = slots
@@ -677,15 +756,22 @@ export function generateTemplateOverlaySvg(layout: LayoutConfig, template: Templ
       .join('');
 
     const gapChevrons = gapMidpoints
-      .map(
-        (gy, idx) => `
-        <g transform="translate(${width / 2}, ${gy.toFixed(1)})">
-          <line x1="-200" y1="0" x2="-36" y2="0" stroke="#FBBF24" stroke-width="2" opacity="0.7" />
-          <line x1="36" y1="0" x2="200" y2="0" stroke="#FBBF24" stroke-width="2" opacity="0.7" />
-          ${drawPurikuraSparkle(0, 0, 22, '#FDE047', '#090C18')}
-          ${drawPurikuraSparkle(idx % 2 === 0 ? -190 : 190, 0, 18, '#F472B6', '#090C18')}
-        </g>
-      `
+      .map((gy, idx) =>
+        idx === heroGapIndex
+          ? `
+            <g>
+              <line x1="${width / 2 + 34}" y1="${gy.toFixed(1)}" x2="${topRightX - 10}" y2="${gy.toFixed(1)}" stroke="#FBBF24" stroke-width="2" opacity="0.7" />
+              ${drawPurikuraSparkle(topRightX - 24 * ws, gy, 24 * ws, '#FDE047', '#090C18')}
+            </g>
+          `
+          : `
+            <g>
+              <line x1="${topLeftX + 10}" y1="${gy.toFixed(1)}" x2="${width / 2 - 34}" y2="${gy.toFixed(1)}" stroke="#FBBF24" stroke-width="2" opacity="0.65" />
+              <line x1="${width / 2 + 34}" y1="${gy.toFixed(1)}" x2="${topRightX - 10}" y2="${gy.toFixed(1)}" stroke="#FBBF24" stroke-width="2" opacity="0.65" />
+              ${drawPurikuraSparkle(width / 2, gy, 22 * ws, '#FDE047', '#090C18')}
+              ${drawRetroFirework(idx % 2 === 0 ? topRightX - 24 * ws : topLeftX + 24 * ws, gy, 42 * ws, '#38BDF8', '#FDE047')}
+            </g>
+          `
       )
       .join('');
 
@@ -694,18 +780,25 @@ export function generateTemplateOverlaySvg(layout: LayoutConfig, template: Templ
         <g mask="url(#mask-midnight)">
           <rect x="0" y="0" width="${width}" height="${height}" fill="url(#midnight-sky)" />
         </g>
-        <rect x="10" y="10" width="${width - 20}" height="${height - 20}" rx="14" fill="none" stroke="#FBBF24" stroke-width="4" />
+        <!-- Art Deco double hairline gold frame -->
+        <rect x="10" y="10" width="${width - 20}" height="${height - 20}" rx="16" fill="none" stroke="#FBBF24" stroke-width="4.2" />
+        <rect x="19" y="19" width="${width - 38}" height="${height - 38}" rx="10" fill="none" stroke="#F59E0B" stroke-width="1.4" opacity="0.6" />
         ${slotBorders}
         ${gapChevrons}
-        <!-- TOP OVERLAP: Massive 50px retro fireworks + giant glowing 2027 marquee -->
-        ${drawRetroFirework(topLeftX + 34, topY + 42, 48, '#FDE047', '#38BDF8')}
-        ${drawRetroFirework(topRightX - 34, topY + 42, 48, '#F472B6', '#FDE047')}
-        <g transform="translate(${width / 2}, ${topY + 4})">
-          <rect x="-118" y="-28" width="236" height="54" rx="27" fill="#0C0F1A" stroke="#FDE047" stroke-width="5" />
-          <text x="0" y="10" text-anchor="middle" font-family="'Fredoka', sans-serif" font-size="30" font-weight="700" letter-spacing="6" fill="#FDE047">★ 2027 ★</text>
+        <!-- Top-right hero firework + clean Art Deco 2027 crest with pure SVG vector stars -->
+        ${drawRetroFirework(topRightX - 30 * ws, topY + 46 * ws, 78 * ws, '#F472B6', '#FDE047')}
+        ${drawPurikuraSparkle(topLeftX + 26 * ws, topY + 30 * ws, 24 * ws, '#38BDF8', '#090C18')}
+        <g transform="translate(${width / 2}, ${topY + 2}) scale(${ws > 1 ? 1.1 : 1})">
+          <rect x="-116" y="-27" width="232" height="54" rx="27" fill="#0C0F1A" stroke="#FDE047" stroke-width="4.5" />
+          <rect x="-107" y="-19" width="214" height="38" rx="19" fill="none" stroke="#F59E0B" stroke-width="1.5" opacity="0.75" />
+          ${drawVectorStar(-74, 0, 11, '#FDE047')}
+          ${drawVectorStar(74, 0, 11, '#FDE047')}
+          <text x="0" y="10" text-anchor="middle" font-family="'Fredoka', sans-serif" font-size="30" font-weight="700" letter-spacing="5" fill="#FDE047">2027</text>
         </g>
-        ${drawPartyPopper(botLeftX + 38, botY - 8, 1)}
-        ${drawPartyPopper(botRightX - 38, botY - 8, -1)}
+        <!-- DIAGONAL HEROES: Left-Middle Bursting Firework -> Bottom-Right & Subtle Bottom-Left Party Poppers -->
+        ${drawRetroFirework(topLeftX + 34 * ws, midHeroY, 72 * ws, '#FDE047', '#38BDF8')}
+        ${drawPartyPopper(botRightX - 34 * ws, botY - 22 * heroMul, -1, 1.98 * heroMul)}
+        ${drawPurikuraSparkle(botLeftX + 26 * ws, botY - 18 * heroMul, 26 * ws, '#F472B6', '#090C18')}
       </g>
     `;
   } else if (template.theme === 'nye-champagne') {

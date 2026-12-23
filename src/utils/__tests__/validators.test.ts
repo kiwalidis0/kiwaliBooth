@@ -149,7 +149,8 @@ describe('validators', () => {
         stickers: [
           {
             id: 'stk-1',
-            emoji: '🎄',
+            emoji: '',
+            imageUrl: 'data:image/svg+xml;utf8,<svg/>',
             x: 100,
             y: 100,
             scale: 1,

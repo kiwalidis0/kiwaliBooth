@@ -10,7 +10,7 @@ export function createMockSelfie(themeIndex: number): string {
       shirt: '#F43F5E',
       hair: '#3E2723',
       skin: '#FFDFBA',
-      faceEmoji: '✨',
+      badgeSvg: `<path d="M 404 134 Q 404 150 420 150 Q 404 150 404 166 Q 404 150 388 150 Q 404 150 404 134 Z" fill="#FBBF24" stroke="#B45309" stroke-width="2" stroke-linejoin="round" />`,
       caption: 'POSE 1',
     },
     {
@@ -19,7 +19,11 @@ export function createMockSelfie(themeIndex: number): string {
       shirt: '#0284C7',
       hair: '#1E293B',
       skin: '#FFE0BD',
-      faceEmoji: '🎀',
+      badgeSvg: `<g transform="translate(404, 150)">
+        <path d="M 0 0 C -6 -10 -20 -10 -16 2 C -14 8 -4 4 0 2 Z" fill="#FB7185" stroke="#BE123C" stroke-width="1.8" />
+        <path d="M 0 0 C 6 -10 20 -10 16 2 C 14 8 4 4 0 2 Z" fill="#FB7185" stroke="#BE123C" stroke-width="1.8" />
+        <circle cx="0" cy="1" r="3.5" fill="#FDA4AF" stroke="#BE123C" stroke-width="1.8" />
+      </g>`,
       caption: 'POSE 2',
     },
     {
@@ -28,7 +32,14 @@ export function createMockSelfie(themeIndex: number): string {
       shirt: '#D97706',
       hair: '#4A3B32',
       skin: '#FFDFC4',
-      faceEmoji: '🌸',
+      badgeSvg: `<g transform="translate(404, 150)">
+        <circle cx="0" cy="-9" r="6" fill="#F472B6" />
+        <circle cx="9" cy="-2" r="6" fill="#F472B6" />
+        <circle cx="5" cy="8" r="6" fill="#F472B6" />
+        <circle cx="-5" cy="8" r="6" fill="#F472B6" />
+        <circle cx="-9" cy="-2" r="6" fill="#F472B6" />
+        <circle cx="0" cy="0" r="5" fill="#FDE047" />
+      </g>`,
       caption: 'POSE 3',
     },
     {
@@ -37,7 +48,7 @@ export function createMockSelfie(themeIndex: number): string {
       shirt: '#9333EA',
       hair: '#1F2937',
       skin: '#FFDFBA',
-      faceEmoji: '💖',
+      badgeSvg: `<path d="M 404 142 C 398 134 386 138 388 148 C 390 156 404 164 404 164 C 404 164 418 156 420 148 C 422 138 410 134 404 142 Z" fill="#F43F5E" stroke="#9F1239" stroke-width="1.8" stroke-linejoin="round" />`,
       caption: 'POSE 4',
     },
   ];
@@ -75,8 +86,8 @@ export function createMockSelfie(themeIndex: number): string {
     <!-- Cute Smile -->
     <path d="M 285 240 Q 300 258, 315 240" stroke="#1C1917" stroke-width="3.5" stroke-linecap="round" fill="none"/>
 
-    <!-- Sparkle floating decoration -->
-    <text x="390" y="160" font-size="28">${t.faceEmoji}</text>
+    <!-- Vector floating icon decoration -->
+    ${t.badgeSvg}
 
     <!-- Subtle footer label -->
     <rect x="200" y="405" width="200" height="26" rx="13" fill="#FFFFFF" opacity="0.85"/>

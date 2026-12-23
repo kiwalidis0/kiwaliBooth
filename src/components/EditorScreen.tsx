@@ -38,7 +38,7 @@ import {
 } from 'lucide-react';
 import { useBooth } from '../context/useBooth';
 import { LAYOUTS } from '../data/layouts';
-import { STICKER_PRESETS, TEMPLATES, MEMORY_STAMP_PRESETS } from '../data/templates';
+import { TEMPLATES, MEMORY_STAMP_PRESETS } from '../data/templates';
 import { FILTER_LIST } from '../utils/filters';
 import { generateTemplateOverlaySvg } from '../utils/templateGenerator';
 import { isHolidaySeason } from '../utils/season';
@@ -1030,8 +1030,9 @@ export const EditorScreen: React.FC = () => {
               return (
                 <button
                   key={tab.id}
+                  type="button"
                   onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                  className={`flex flex-col items-center justify-center min-h-[44px] py-1.5 px-0.5 rounded-lg text-[11px] sm:text-xs font-medium transition-all cursor-pointer ${
+                  className={`flex flex-col items-center justify-center min-h-[44px] py-1.5 px-0.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary ${
                     isActive
                       ? 'bg-theme-soft/50 dark:bg-stone-800 text-theme-primary border border-theme-primary font-semibold'
                       : 'text-stone-600 dark:text-stone-400 hover:text-black dark:hover:text-white border border-transparent'
@@ -1129,11 +1130,12 @@ export const EditorScreen: React.FC = () => {
                       <button
                         key={tmpl.id}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => {
                           navigator.vibrate?.(10);
                           setSelectedTemplateId(tmpl.id);
                         }}
-                        className={`p-2 rounded-xl border-2 text-left transition-all cursor-pointer flex flex-col items-center gap-1.5 ${
+                        className={`p-2 rounded-xl border-2 text-left transition-colors cursor-pointer flex flex-col items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary ${
                           isSelected
                             ? 'border-theme-primary bg-theme-soft/25 dark:bg-stone-800 ring-1 ring-theme-primary/30'
                             : 'border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700 bg-white dark:bg-stone-900'
@@ -1166,6 +1168,8 @@ export const EditorScreen: React.FC = () => {
                               src={overlayUrl}
                               alt=""
                               aria-hidden="true"
+                              width={600}
+                              height={1000}
                               className="absolute inset-0 w-full h-full object-cover pointer-events-none"
                             />
                           )}
@@ -1293,7 +1297,7 @@ export const EditorScreen: React.FC = () => {
                   <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200/70 dark:border-stone-700 space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-stone-700 dark:text-stone-200 font-medium">Filter Strength</span>
-                      <span className="font-fredoka font-semibold text-[11px] text-theme-primary">
+                      <span className="font-fredoka font-semibold text-[11px] text-theme-primary tabular-nums">
                         {selectedPhoto?.filterIntensity ?? 100}%
                       </span>
                     </div>
@@ -1356,7 +1360,7 @@ export const EditorScreen: React.FC = () => {
                             <Icon className={`w-3.5 h-3.5 ${ctrl.color}`} />
                             <span>{ctrl.label}</span>
                           </span>
-                          <span className="font-fredoka text-[11px] text-stone-500 font-semibold w-10 text-right">
+                          <span className="font-fredoka text-[11px] text-stone-500 font-semibold w-10 text-right tabular-nums">
                             {val > 0 ? `+${val}` : val}%
                           </span>
                         </div>
@@ -1409,7 +1413,7 @@ export const EditorScreen: React.FC = () => {
                     />
                     <ZoomIn className="w-4 h-4 text-stone-400 shrink-0" />
                   </div>
-                  <div className="text-right text-[11px] text-stone-400 font-sans font-medium">
+                  <div className="text-right text-[11px] text-stone-400 font-sans font-medium tabular-nums">
                     {Math.round(Math.max(1, selectedPhoto?.scale || 1) * 100)}%
                   </div>
                 </div>
@@ -1432,9 +1436,10 @@ export const EditorScreen: React.FC = () => {
                     <button
                       type="button"
                       role="switch"
+                      aria-label="Show date stamp and memory text on strip"
                       aria-checked={dateStamp.enabled}
                       onClick={() => setDateStamp(prev => ({ ...prev, enabled: !prev.enabled }))}
-                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-stone-900 ${
                         dateStamp.enabled ? 'bg-theme-primary' : 'bg-stone-300 dark:bg-stone-700'
                       }`}
                     >
@@ -1459,11 +1464,12 @@ export const EditorScreen: React.FC = () => {
                         <button
                           type="button"
                           role="switch"
+                          aria-label="Toggle memory text"
                           aria-checked={Boolean(dateStamp.stampEnabled)}
                           onClick={() =>
                             setDateStamp(prev => ({ ...prev, stampEnabled: !prev.stampEnabled }))
                           }
-                          className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                          className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-stone-900 ${
                             dateStamp.stampEnabled ? 'bg-theme-primary' : 'bg-stone-300 dark:bg-stone-700'
                           }`}
                         >
@@ -1510,6 +1516,7 @@ export const EditorScreen: React.FC = () => {
                           <div className="relative">
                             <input
                               type="text"
+                              aria-label="Custom memory text"
                               maxLength={32}
                               value={dateStamp.stampText ?? dateStamp.customText ?? ''}
                               onChange={(e) => {
@@ -1517,9 +1524,9 @@ export const EditorScreen: React.FC = () => {
                                 setDateStamp(prev => ({ ...prev, stampText: val, customText: val }));
                               }}
                               placeholder="Write custom message (max 32 chars)..."
-                              className="w-full px-3 py-2 border border-stone-200 dark:border-stone-700 dark:bg-stone-800 dark:text-white rounded-xl text-xs focus:outline-none focus:border-kiwali-coral pr-14"
+                              className="w-full px-3 py-2 border border-stone-200 dark:border-stone-700 dark:bg-stone-800 dark:text-white rounded-xl text-base sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary/50 focus-visible:border-theme-primary pr-14"
                             />
-                            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-stone-400 font-mono select-none">
+                            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-stone-400 font-mono tabular-nums select-none">
                               {(dateStamp.stampText ?? dateStamp.customText ?? '').length}/32
                             </span>
                           </div>
@@ -1527,7 +1534,7 @@ export const EditorScreen: React.FC = () => {
                           <div className="pt-1 border-t border-stone-200/60 dark:border-stone-700/60">
                             <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 mb-1">
                               <span>Text Size</span>
-                              <span className="font-sans font-medium text-[10px] text-stone-400">
+                              <span className="font-sans font-medium text-[10px] text-stone-400 tabular-nums">
                                 {dateStamp.stampFontSize || 26}px
                               </span>
                             </div>
@@ -1611,11 +1618,12 @@ export const EditorScreen: React.FC = () => {
                         <button
                           type="button"
                           role="switch"
+                          aria-label="Toggle timestamp date"
                           aria-checked={Boolean(dateStamp.dateEnabled)}
                           onClick={() =>
                             setDateStamp(prev => ({ ...prev, dateEnabled: !prev.dateEnabled }))
                           }
-                          className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                          className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-stone-900 ${
                             dateStamp.dateEnabled ? 'bg-theme-primary' : 'bg-stone-300 dark:bg-stone-700'
                           }`}
                         >
@@ -1631,10 +1639,11 @@ export const EditorScreen: React.FC = () => {
                         <div className="space-y-2.5">
                           <input
                             type="text"
+                            aria-label="Timestamp date text"
                             value={dateStamp.dateText ?? getFormattedDate(dateStamp.format)}
                             onChange={(e) => setDateStamp(prev => ({ ...prev, dateText: e.target.value }))}
                             placeholder="2026.12.25"
-                            className="w-full px-3 py-2 border border-stone-200 dark:border-stone-700 dark:bg-stone-800 dark:text-white rounded-xl text-xs font-mono focus:outline-none focus:border-kiwali-coral"
+                            className="w-full px-3 py-2 border border-stone-200 dark:border-stone-700 dark:bg-stone-800 dark:text-white rounded-xl text-base sm:text-xs font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary/50 focus-visible:border-theme-primary"
                           />
                           <div className="grid grid-cols-3 gap-1">
                             {(['YYYY.MM.DD', 'MM.DD.YYYY', 'DD.MM.YYYY'] as const).map((fmt) => (
@@ -1659,7 +1668,7 @@ export const EditorScreen: React.FC = () => {
                           <div className="pt-2 border-t border-stone-200/60 dark:border-stone-700/60">
                             <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 mb-1">
                               <span>Date Size</span>
-                              <span className="font-sans font-medium text-[10px] text-stone-400">
+                              <span className="font-sans font-medium text-[10px] text-stone-400 tabular-nums">
                                 {dateStamp.dateFontSize || 16}px
                               </span>
                             </div>
@@ -1813,9 +1822,9 @@ export const EditorScreen: React.FC = () => {
                 {/* Curated Vector Stickers Grid */}
                 <div>
                   <span className="block text-[11px] text-stone-500 dark:text-stone-400 mb-1.5 font-medium">
-                    Vector Pack ({filteredVectorStickers.length})
+                    Icon &amp; Vector Pack ({filteredVectorStickers.length})
                   </span>
-                  <div className="grid grid-cols-4 gap-2 p-2 bg-stone-50 dark:bg-stone-800 rounded-xl border border-stone-200 dark:border-stone-700 max-h-52 overflow-y-auto">
+                  <div className="grid grid-cols-4 gap-2 p-2 bg-stone-50 dark:bg-stone-800 rounded-xl border border-stone-200 dark:border-stone-700 max-h-72 overflow-y-auto">
                     {filteredVectorStickers.map((stk) => (
                       <button
                         key={stk.id}
@@ -1862,35 +1871,19 @@ export const EditorScreen: React.FC = () => {
                   </p>
                 </div>
 
-                {/* Complete Expanded Emoji Selection (Holiday emojis featured first) */}
-                <div>
-                  <span className="block text-[11px] text-stone-500 dark:text-stone-400 mb-1.5 font-medium">
-                    Emoji Collection ({STICKER_PRESETS.length})
-                  </span>
-                  <div className="grid grid-cols-6 gap-2 p-2 bg-stone-50 dark:bg-stone-800 rounded-xl border border-stone-200 dark:border-stone-700 max-h-48 overflow-y-auto">
-                    {STICKER_PRESETS.map((emoji, idx) => (
-                      <button
-                        key={`${emoji}-${idx}`}
-                        type="button"
-                        onClick={() => {
-                          const id = addSticker(emoji);
-                          setSelectedStickerId(id);
-                        }}
-                        className="w-9 h-9 rounded-lg bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200 dark:border-stone-700 flex items-center justify-center text-lg active:scale-95 transition-transform cursor-pointer"
-                        title="Add emoji sticker"
-                      >
-                        {emoji}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
                 {/* Selected Sticker Controls: Flip, Layer Order, Scale, Rotate & Remove */}
                 {selectedSticker && (
                   <div className="p-3 bg-stone-50 dark:bg-stone-800 rounded-xl border border-stone-200 dark:border-stone-700 space-y-3">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-stone-700 dark:text-stone-200">
-                        Selected Sticker {selectedSticker.emoji}
+                      <span className="font-medium text-stone-700 dark:text-stone-200 inline-flex items-center gap-1.5">
+                        {selectedSticker.imageUrl && (
+                          <img
+                            src={selectedSticker.imageUrl}
+                            alt=""
+                            className="w-4 h-4 object-contain"
+                          />
+                        )}
+                        <span>Selected Sticker</span>
                       </span>
                       <button
                         onClick={() => {
@@ -1941,17 +1934,20 @@ export const EditorScreen: React.FC = () => {
                       <span className="block text-[10px] text-stone-400 mb-1">Scale / Size</span>
                       <div className="flex items-center gap-2">
                         <button
+                          type="button"
+                          aria-label="Decrease sticker size"
                           onClick={() =>
                             updateSticker(selectedSticker.id, {
                               scale: Math.max(0.3, selectedSticker.scale - 0.2),
                             })
                           }
-                          className="p-1 rounded border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 cursor-pointer"
+                          className="p-1.5 rounded border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary"
                         >
                           <Minus className="w-3 h-3" />
                         </button>
                         <input
                           type="range"
+                          aria-label="Sticker scale"
                           min="0.3"
                           max="3.0"
                           step="0.1"
@@ -1964,12 +1960,14 @@ export const EditorScreen: React.FC = () => {
                           className="w-full accent-kiwali-coral cursor-pointer"
                         />
                         <button
+                          type="button"
+                          aria-label="Increase sticker size"
                           onClick={() =>
                             updateSticker(selectedSticker.id, {
                               scale: Math.min(3.0, selectedSticker.scale + 0.2),
                             })
                           }
-                          className="p-1 rounded border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 cursor-pointer"
+                          className="p-1.5 rounded border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary"
                         >
                           <Plus className="w-3 h-3" />
                         </button>
@@ -1979,8 +1977,9 @@ export const EditorScreen: React.FC = () => {
                     {/* Rotation control */}
                     <div>
                       <div className="flex items-center justify-between text-[10px] text-stone-400 mb-1">
-                        <span>Rotation: {selectedSticker.rotation || 0}°</span>
+                        <span className="tabular-nums">Rotation: {selectedSticker.rotation || 0}°</span>
                         <button
+                          type="button"
                           onClick={() => updateSticker(selectedSticker.id, { rotation: 0 })}
                           className="text-stone-400 hover:text-stone-600 underline cursor-pointer"
                         >
@@ -2010,26 +2009,40 @@ export const EditorScreen: React.FC = () => {
                 {/* Placed Stickers List */}
                 {stickers.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    {stickers.map((s) => (
+                    {stickers.map((s, idx) => (
                       <span
                         key={s.id}
+                        role="button"
+                        tabIndex={0}
                         onClick={() => setSelectedStickerId(s.id)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs cursor-pointer border ${
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedStickerId(s.id);
+                          }
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary ${
                           selectedStickerId === s.id
                             ? 'border-kiwali-coral bg-kiwali-soft-pink/50 text-stone-900 dark:text-white dark:bg-stone-800 font-semibold'
                             : 'border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-100'
                         }`}
                       >
-                        <span>{s.emoji || 'PNG'}</span>
+                        {s.imageUrl ? (
+                          <img src={s.imageUrl} alt="" className="w-4 h-4 object-contain" />
+                        ) : (
+                          <span>#{idx + 1}</span>
+                        )}
                         <button
+                          type="button"
+                          aria-label="Remove sticker"
                           onClick={(e) => {
                             e.stopPropagation();
                             removeSticker(s.id);
                             if (selectedStickerId === s.id) setSelectedStickerId(null);
                           }}
-                          className="text-stone-400 hover:text-stone-700 cursor-pointer text-xs ml-0.5"
+                          className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer flex items-center justify-center"
                         >
-                          ×
+                          <X className="w-3 h-3" />
                         </button>
                       </span>
                     ))}

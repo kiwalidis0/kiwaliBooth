@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light;
   /* Kiwalibooth Design Tokens */
   --theme-primary: #FF6B81;
   --theme-primary-hover: #FF526C;
@@ -36,6 +37,10 @@
     color: #000000;
     overflow-x: hidden;
     transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   html.dark body,
@@ -94,16 +99,16 @@
 
 /* Crisp Clean Button & Card Styling */
 .soft-card {
-  @apply bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 transition-all duration-200;
+  @apply bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 transition-colors duration-200;
 }
 
 .soft-btn-primary {
-  @apply inline-flex items-center justify-center font-medium px-6 py-2.5 rounded-xl bg-black text-white hover:bg-stone-800 dark:bg-stone-100 dark:text-black dark:hover:bg-white active:scale-[0.98] transition-all duration-150 cursor-pointer select-none;
+  @apply inline-flex items-center justify-center font-medium px-6 py-2.5 rounded-xl bg-black text-white hover:bg-stone-800 dark:bg-stone-100 dark:text-black dark:hover:bg-white active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-stone-900;
 }
 
 .soft-btn-coral {
   background-color: var(--theme-primary, #FF6B81);
-  @apply inline-flex items-center justify-center font-semibold px-6 py-2.5 rounded-xl text-white active:scale-[0.98] transition-all duration-150 cursor-pointer select-none border border-transparent;
+  @apply inline-flex items-center justify-center font-semibold px-6 py-2.5 rounded-xl text-white active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-150 cursor-pointer select-none border border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-stone-900;
 }
 
 .soft-btn-coral:hover {
@@ -111,12 +116,12 @@
 }
 
 .soft-btn-secondary {
-  @apply inline-flex items-center justify-center font-medium px-5 py-2 rounded-xl bg-white dark:bg-stone-900 text-black dark:text-stone-200 border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 hover:border-stone-400 active:scale-[0.98] transition-all duration-150 cursor-pointer select-none;
+  @apply inline-flex items-center justify-center font-medium px-5 py-2 rounded-xl bg-white dark:bg-stone-900 text-black dark:text-stone-200 border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 hover:border-stone-400 active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-stone-900;
 }
 
 /* Critical Red Danger Button for Alerts */
 .soft-btn-danger {
-  @apply inline-flex items-center justify-center font-semibold px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white active:scale-[0.98] transition-all duration-150 cursor-pointer select-none border border-transparent;
+  @apply inline-flex items-center justify-center font-semibold px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-150 cursor-pointer select-none border border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-stone-900;
 }
 
 /* Custom scrollbars */

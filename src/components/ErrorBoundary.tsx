@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Camera } from 'lucide-react';
 import { clearSessionFromDb } from '../utils/sessionStorageDb';
 
 interface Props {
@@ -51,8 +52,8 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="min-h-screen flex items-center justify-center p-6 bg-stone-50 dark:bg-[#0F0F12] text-stone-900 dark:text-stone-100 font-sans">
           <div className="max-w-md w-full bg-white dark:bg-stone-900 rounded-3xl p-8 shadow-2xl border border-stone-200 dark:border-stone-800 text-center space-y-6">
-            <div className="w-16 h-16 mx-auto bg-rose-100 dark:bg-rose-950/60 text-rose-500 rounded-2xl flex items-center justify-center text-3xl shadow-inner">
-              📸
+            <div className="w-16 h-16 mx-auto bg-rose-100 dark:bg-rose-950/60 text-rose-500 rounded-2xl flex items-center justify-center shadow-inner">
+              <Camera className="w-8 h-8" aria-hidden="true" />
             </div>
 
             <div className="space-y-2">

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { X, Lock, EyeOff, Trash2, Users } from 'lucide-react';
+import { X, Lock, EyeOff, Trash2, Users, Smartphone } from 'lucide-react';
 
 interface PrivacyModalProps {
   isOpen: boolean;
@@ -213,7 +213,7 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
               </h4>
 
               <p>
-                You do not need to sign up, and we do not use advertising or analytics trackers. Your photos are never uploaded. The only things the app loads from the internet are its text fonts (from Google Fonts, which means Google can see that your device requested them), and the optional live user count described below, which is off unless you turn it on.
+                You do not need to sign up, and we do not use advertising or analytics trackers. Your photos are never uploaded to any server. The only things the app loads from the internet by default are its text fonts (from Google Fonts, which means Google can see that your device requested them). The optional live user count and Send to Phone QR transfer described below only connect when you choose to use them.
               </p>
             </div>
           </div>
@@ -249,7 +249,43 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
               </h4>
 
               <p>
-                The home page can show how many people are using Kiwalibooth right now. This only works if you choose to turn it on, and it is off until you do. Similarly, the optional "Send to Phone" QR transfer uses an ephemeral peer-to-peer WebRTC link only while the QR dialog is open so your device can send your photostrip directly to your phone without uploading it to any server. Because peer-to-peer signaling uses public WebRTC relays, those relays can see your IP address while active, just like any website you visit. Your photos are never stored on any server.
+                The home page can show how many people are using Kiwalibooth right now. This only works if you choose to turn it on, and it is off until you do. When enabled, your browser connects to public Nostr signaling relays, public STUN servers (Google and Cloudflare), and other visitors who opted in. Those servers and peers can see your IP address while active, just like any website you visit. Your photos, name, and edits are never shared.
+              </p>
+            </div>
+          </div>
+
+          {/* Privacy Item: Send to Phone P2P QR Transfer */}
+          <div
+            className="
+              group
+              flex items-start gap-3
+              p-3
+              rounded-xl
+              border border-transparent
+              hover:border-stone-100 dark:hover:border-stone-800
+              hover:bg-stone-50/70 dark:hover:bg-stone-800/40
+              transition-colors duration-200
+            "
+          >
+            <div className="mt-0.5 shrink-0">
+              <Smartphone className="w-4 h-4 text-theme-primary" />
+            </div>
+
+            <div className="min-w-0">
+              <h4
+                className="
+                  font-fredoka font-semibold
+                  text-black dark:text-white
+                  text-sm
+                  mb-1
+                  leading-snug
+                "
+              >
+                Send to Phone QR transfer (optional, peer-to-peer)
+              </h4>
+
+              <p>
+                When you open &ldquo;Send to Phone&rdquo; (Share QR), your browser creates a random one-time room token stored only in the QR link&apos;s URL fragment (<code>#receive=...</code>), which is never sent to our web host. While the QR dialog stays open, your device and the scanning phone briefly use public Nostr signaling relays and STUN servers (Google and Cloudflare) to establish an encrypted direct WebRTC link, then stream the photostrip straight from device to device. Those signaling and STUN servers can see your IP address while connecting, and anyone who scans the QR code while the dialog is open can receive that strip. Your photos are never uploaded to or stored on any server, and the room closes as soon as you dismiss the dialog.
               </p>
             </div>
           </div>
@@ -306,7 +342,7 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
             <strong className="font-semibold text-black dark:text-stone-200">
               Want to check for yourself?
             </strong>{' '}
-            Kiwalibooth is open source under the MIT license, so anyone can read exactly what the code does. If you are technical, your browser's developer tools show what is stored on your device and confirm that no photos are sent over the network.
+            Kiwalibooth is open source under the MIT license, so anyone can read exactly what the code does. If you are technical, your browser&apos;s developer tools show what is stored on your device and confirm that no photos are uploaded to any server (and only leave your device directly to your own phone if you choose Send to Phone).
           </div>
         </main>
 

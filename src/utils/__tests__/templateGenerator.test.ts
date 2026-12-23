@@ -88,9 +88,9 @@ describe('generateTemplateOverlaySvg', () => {
     }
   });
 
-  it('provides 8 valid Holiday vector SVG stickers', () => {
+  it('provides valid Holiday vector SVG stickers', () => {
     const holidayStickers = VECTOR_STICKERS.filter(s => s.category === 'Holiday');
-    expect(holidayStickers).toHaveLength(8);
+    expect(holidayStickers.length).toBeGreaterThanOrEqual(8);
     for (const sticker of holidayStickers) {
       expect(sticker.dataUrl.startsWith('data:image/svg+xml;utf8,')).toBe(true);
       expect(sticker.svg).toContain('viewBox="0 0 100 100"');

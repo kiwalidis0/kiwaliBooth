@@ -289,18 +289,20 @@ const KonvaStickerItem: React.FC<{
           });
         }}
       >
-        {sticker.imageUrl && customImg ? (
-          <KonvaImage
-            image={customImg}
-            width={90 * sticker.scale}
-            height={90 * sticker.scale}
-            offsetX={(90 * sticker.scale) / 2}
-            offsetY={(90 * sticker.scale) / 2}
-            scaleX={flipScaleX}
-          />
-        ) : (
+        {sticker.imageUrl ? (
+          customImg ? (
+            <KonvaImage
+              image={customImg}
+              width={90 * sticker.scale}
+              height={90 * sticker.scale}
+              offsetX={(90 * sticker.scale) / 2}
+              offsetY={(90 * sticker.scale) / 2}
+              scaleX={flipScaleX}
+            />
+          ) : null
+        ) : sticker.emoji ? (
           <KonvaText
-            text={sticker.emoji || '★'}
+            text={sticker.emoji}
             fontSize={38 * sticker.scale}
             offsetX={(38 * sticker.scale) / 2}
             offsetY={(38 * sticker.scale) / 2}
@@ -308,7 +310,7 @@ const KonvaStickerItem: React.FC<{
             align="center"
             verticalAlign="middle"
           />
-        )}
+        ) : null}
       </Group>
 
       {!isExporting && isSelected && (
